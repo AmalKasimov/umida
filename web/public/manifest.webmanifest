@@ -1,0 +1,13 @@
+{
+  "name": "Umida — безопасный путь",
+  "short_name": "Umida",
+  "description": "Прогноз риска на улицах Ташкента, безопасный маршрут и SOS (демо).",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f5fb",
+  "theme_color": "#5b3cc4",
+  "lang": "ru",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

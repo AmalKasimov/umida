@@ -45,7 +45,7 @@ export const T = {
     sosBig: 'SOS — позвать на помощь',
     sosSending: 'Отправляем SOS', sosTo: 'Близким ({c}) уйдёт ваша геолокация', cancel: 'Отмена', sosCancelled: 'SOS отменён',
     sosSent: 'SOS отправлен', autoSent: 'Автоматический сигнал отправлен', gotMsg: 'Близкие получили сообщение:',
-    tgFor: 'Telegram · для {c} (демо)',
+    tgFor: 'Telegram → {c} (демо)',
     msgSos: '🆘 Umida: сигнал SOS!',
     msgWatch: '⚠️ Umida: таймер «Проводи меня» истёк, «Я дошла» не нажата.',
     msgLoc: '📍 Геолокация', msgTime: '🕒 Время', msgSafe: '🛡 Ближайшее открытое безопасное место', msgCall: 'При необходимости: 102 (полиция)',

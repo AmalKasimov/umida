@@ -124,15 +124,28 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
 .pin span { transform: rotate(45deg); color: #fff; font-weight: 800; font-size: 13px }
 .me { width: 18px; height: 18px; border-radius: 50%; background: #2b7cff; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(43, 124, 255, .25) }
 @media (max-width: 860px) {
-  .app { grid-template-columns: 1fr; grid-template-rows: auto 50vh 1fr }
-  header.top { flex-wrap: wrap; gap: 8px 10px; padding: 8px 12px }
+  .app { grid-template-columns: 1fr; grid-template-rows: auto 48vh 1fr; grid-template-rows: auto 48dvh 1fr }
+  header.top { flex-wrap: wrap; gap: 6px 10px; padding: calc(8px + env(safe-area-inset-top)) 12px 6px }
   .hourbar { order: 3; flex-basis: 100%; max-width: none }
   .logo small { display: none }
   .mapwrap { grid-row: 2 }
   aside.panel { grid-row: 3; border-right: 0; border-top: 1px solid var(--line) }
-  .fab { width: 60px; height: 60px; font-size: 15px; bottom: 16px; right: 12px }
-  .legend { bottom: 8px; left: 8px }
-  .legend .grad { width: 120px }
+  .fab { width: 64px; height: 64px; font-size: 16px; bottom: 26px; right: 12px }
+  .legend { bottom: 8px; left: 8px; padding: 6px 8px }
+  .legend .grad { width: 110px }
+  .legend .sp { display: none }
+  nav.tabs { padding: 4px 8px 0 }
+  nav.tabs button { white-space: nowrap; font-size: 12.5px; padding: 12px 2px }
+  .tabbody { padding: 12px 14px calc(24px + env(safe-area-inset-bottom)) }
+  .btn { min-height: 44px }
+  .demo { font-size: 11.5px; padding: 2px 7px }
+  .langs button { padding: 8px 10px }
+  .iconbtn { width: 40px; height: 40px }
+  input[type=range] { height: 32px }
+  .cmp .c b { font-size: 16px }
+  .riskbig b { font-size: 32px }
+  .modal { align-items: flex-end; padding: 0 }
+  .modal .box { border-radius: 18px 18px 0 0; max-height: 88vh; padding-bottom: calc(20px + env(safe-area-inset-bottom)) }
   .fbar { grid-template-columns: 1fr 100px 42px }
   .placecard { left: 12px; right: 12px; max-width: none }
 }
