@@ -48,7 +48,10 @@ function Main({ D, lang, setLang, t, ft }) {
   const [tab, setTab] = useState('map')
   const [mode, setMode] = useState('explore')
   const [selected, setSelected] = useState(-1)
-  const [userReports, setUserReports] = useState([])
+  // анонимные отметки хранятся только на этом устройстве: координаты (4 знака ≈ 10 м), час и категория
+  const [userReports, setUserReports] = useState(() => { try { return JSON.parse(localStorage.getItem('umida-reports') || '[]') } catch { return [] } })
+  useEffect(() => { try { localStorage.setItem('umida-reports', JSON.stringify(userReports)) } catch { /* */ } }, [userReports])
+  const [pending, setPending] = useState(null)
   const [A, setA] = useState(null), [B, setB] = useState(null)
   const [flyTo, setFlyTo] = useState(null)
   const [playing, setPlaying] = useState(false)
@@ -83,6 +86,7 @@ function Main({ D, lang, setLang, t, ft }) {
       if (onb >= 0) { setOnb(-1); try { localStorage.setItem('umida-onb', '1') } catch { /* */ } }
       else if (modal?.type === 'count') { setModal(null); toast(t.sosCancelled) }
       else if (modal) setModal(null)
+      else if (pending) setPending(null)
       else if (placeCard) setPlaceCard(null)
       else if (mode !== 'explore') setMode('explore')
     }
@@ -180,10 +184,11 @@ function Main({ D, lang, setLang, t, ft }) {
     if (mode === 'pickA') { setA({ lat, lng }); setMode(B ? 'explore' : 'pickB'); return }
     if (mode === 'pickB') { setB({ lat, lng }); setMode('explore'); if (A) setFlyTo({ bounds: [[Math.min(A.lng, lng), Math.min(A.lat, lat)], [Math.max(A.lng, lng), Math.max(A.lat, lat)]] }); return }
     const i = D.cellAt(lat, lng)
-    if (mode === 'mark') { setUserReports((r) => [...r, { lat: +lat.toFixed(4), lng: +lng.toFixed(4) }]); setMode('explore'); toast(t.scaryDone) }
+    if (mode === 'mark') { setPending({ lat: +lat.toFixed(4), lng: +lng.toFixed(4) }); setMode('explore'); return }
     if (i >= 0) { setSelected(i); if (tab !== 'route' && tab !== 'safe') setTab('map'); document.querySelector('.tabbody')?.scrollTo({ top: 0, behavior: 'smooth' }) }
   }
-  const onPlaceClick = (id) => setPlaceCard(D.places.safe[id])
+  // в режимах выбора точки тап по месту «Call Umida» работает как тап по карте
+  const onPlaceClick = (id) => { const p = D.places.safe[id]; if (mode !== 'explore' || nav) return onMapClick({ lat: p.lat, lng: p.lng }); setPlaceCard(p) }
   // Геолокация используется только локально, в браузере, для точки A — никуда не отправляется
   const locate = () => {
     const fallback = () => { setA({ lat: 41.3111, lng: 69.2797 }); setMode(B ? 'explore' : 'pickB'); toast(t.geoFallback) }
@@ -234,10 +239,10 @@ function Main({ D, lang, setLang, t, ft }) {
           {Object.entries(t.tabs).map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}
         </nav>
         <div className="tabbody">
-          {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports, lang }} />}
+          {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }} />}
           {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
-          {tab === 'police' && <PoliceTab {...{ D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
+          {tab === 'police' && <PoliceTab {...{ userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
 
@@ -265,13 +270,26 @@ function Main({ D, lang, setLang, t, ft }) {
 
       {modal && <Modal {...{ modal, setModal, t, lang, contactList, toast, D, H, onToSafe: (a) => { setA(a.pos); setB({ lat: a.near.p.lat, lng: a.near.p.lng }); setModal(null); setTab('route') } }} />}
       {onb >= 0 && <Onboarding {...{ t, onb, setOnb }} />}
+      {pending && (
+        <div className="modal" onClick={(e) => e.target === e.currentTarget && setPending(null)}>
+          <div className="box">
+            <h2>{t.catTitle}</h2>
+            <p className="muted">{t.catHint}</p>
+            <div className="cats">
+              {t.cats.map((c, k) => <button key={k} className="btn" onClick={() => { setUserReports((r) => [...r, { ...pending, h: H, c: k }]); setPending(null); toast(t.scaryDone) }}>{c}</button>)}
+            </div>
+            <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPending(null)}>{t.cancel}</button>
+            <p className="priv"><Shield />{t.privacy}</p>
+          </div>
+        </div>
+      )}
       <div className={'toast' + (toastMsg ? ' on' : '')}>{toastMsg}</div>
     </div>
   )
 }
 
 /* ------------------------------------------------------------------ Карта */
-function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports, lang }) {
+function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }) {
   const m = D.meta
   return (
     <section>
@@ -283,7 +301,7 @@ function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports, lang 
         <button className={'btn' + (mode === 'mark' ? ' on' : '')} onClick={() => setMode(mode === 'mark' ? 'explore' : 'mark')}>
           <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z" fill="none" stroke="currentColor" strokeWidth="2" /></svg>{t.scary}
         </button>
-        {userReports.length > 0 && <span className="muted">+{userReports.length}</span>}
+        {userReports.length > 0 && <span className="muted">{fmt(t.myReports, { n: userReports.length })} <button className="linkbtn" onClick={() => setUserReports([])}>{t.clearReports}</button></span>}
       </div>
       <p className="priv"><Shield />{t.privacy}</p>
       <details>
@@ -570,7 +588,7 @@ function Modal({ modal, setModal, t, lang, contactList, toast, onToSafe }) {
 }
 
 /* ------------------------------------------------------------- Панель ОВД */
-function PoliceTab({ D, t, ft, view, H, hourly, setH, lang, focus }) {
+function PoliceTab({ userReports, D, t, ft, view, H, hourly, setH, lang, focus }) {
   const hr = D.risk[H], keys = D.meta.features.map((f) => f.key)
   const zones = useMemo(() => {
     const order = Array.from({ length: D.N }, (_, i) => i).sort((a, b) => view.z[b] - view.z[a])
@@ -619,6 +637,12 @@ function PoliceTab({ D, t, ft, view, H, hourly, setH, lang, focus }) {
           </div>
         )
       })}
+      {userReports.length > 0 && (
+        <>
+          <h3>{t.citizenTitle}</h3>
+          <div className="tags">{t.cats.map((c, k) => { const n = userReports.filter((r) => (r.c ?? 4) === k).length; return n ? <span key={k} className="tag reports">{c}: {n}</span> : null })}</div>
+        </>
+      )}
       <h3>{t.hourly}</h3>
       <div className="chart">{hourly.map((v, h) => <div key={h} className={h === H ? 'cur' : ''} style={{ height: Math.max(3, (v / mx) * 100) + '%' }} title={`${pad(h)} — ${Math.round(v * 100)}`} onClick={() => setH(h)} />)}</div>
       <div className="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>

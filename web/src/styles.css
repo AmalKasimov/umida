@@ -204,7 +204,10 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
 .btn:disabled { opacity: .5; cursor: default }
 .navbot .btn.mini:first-child { font-size: 16px; padding: 2px 8px }
 @media (max-width: 860px) {
-  header.top .demo { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  header.top .demo { white-space: nowrap }
   header.top .iconbtn.help { width: 36px; height: 36px; min-height: 36px; flex: none }
   header.top .langs button { padding-left: 10px; padding-right: 10px }
 }
+.cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.cats .btn { justify-content: flex-start; min-height: 48px }
+.linkbtn { border: 0; background: none; color: var(--brand); text-decoration: underline; font: inherit; cursor: pointer; padding: 0 2px }
