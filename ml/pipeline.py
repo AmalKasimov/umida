@@ -214,8 +214,8 @@ for h in range(24):
     rep_s.append(sv[:, FK.index("reports")])
     hours.append(dict(
         h=h,
-        logit=np.round(logit, 3).tolist(),
-        shap=[np.round(sv[:, k], 3).tolist() for k in range(len(FK))],
+        logit=np.round(logit, 2).tolist(),
+        shap=[np.round(sv[:, k], 2).tolist() for k in range(len(FK))],
         light=np.round(X["light"].values, 2).tolist(),
         people=np.round(X["people"].values).astype(int).tolist(),
         safe_id=(safe_night_id if (h >= 22 or h < 8) else safe_day_id).tolist(),

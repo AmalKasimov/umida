@@ -46,7 +46,8 @@ export default function MapView({ D, view, night, selected, routes, places, repo
     const m = new maplibregl.Map({ container: box.current, style: STYLE, center: [69.268, 41.309], zoom: 12.6, attributionControl: { compact: true } })
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-left')
     map.current = m
-    m.on('load', () => {
+    // style.load срабатывает сразу после разбора стиля, не дожидаясь тайлов (важно для медленной мобильной сети)
+    m.once('style.load', () => {
       grid.current = gridGeoJSON(D)
       m.addSource('grid', { type: 'geojson', data: grid.current })
       m.addLayer({ id: 'grid', type: 'fill', source: 'grid', paint: {

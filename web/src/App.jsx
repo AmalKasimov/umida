@@ -55,6 +55,7 @@ function Main({ D, lang, setLang, t, ft }) {
   }, [D, view, A, B, H])
   const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along.has(p.id) })), [D, H, plan])
 
+  useEffect(() => { document.querySelector('.tabbody')?.scrollTo({ top: 0 }) }, [tab])
   const toast = (m) => { setToast(m); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(''), 2600) }
   useEffect(() => { if (!playing) return; const id = setInterval(() => setH((h) => (h + 1) % 24), 800); return () => clearInterval(id) }, [playing])
   useEffect(() => { setContacts(T[lang].contactsDefault) }, [lang])
@@ -102,9 +103,19 @@ function Main({ D, lang, setLang, t, ft }) {
     if (mode === 'pickB') { setB({ lat, lng }); setMode('explore'); if (A) setFlyTo({ bounds: [[Math.min(A.lng, lng), Math.min(A.lat, lat)], [Math.max(A.lng, lng), Math.max(A.lat, lat)]] }); return }
     const i = D.cellAt(lat, lng)
     if (mode === 'mark') { setUserReports((r) => [...r, { lat: +lat.toFixed(4), lng: +lng.toFixed(4) }]); setMode('explore'); toast(t.scaryDone) }
-    if (i >= 0) { setSelected(i); setTab('map') }
+    if (i >= 0) { setSelected(i); if (tab !== 'route' && tab !== 'safe') setTab('map'); document.querySelector('.tabbody')?.scrollTo({ top: 0, behavior: 'smooth' }) }
   }
   const onPlaceClick = (id) => setPlaceCard(D.places.safe[id])
+  // Геолокация используется только локально, в браузере, для точки A — никуда не отправляется
+  const locate = () => {
+    const fallback = () => { setA({ lat: 41.3111, lng: 69.2797 }); setMode(B ? 'explore' : 'pickB'); toast(t.geoFallback) }
+    if (!navigator.geolocation) return fallback()
+    navigator.geolocation.getCurrentPosition((p) => {
+      const pos = { lat: p.coords.latitude, lng: p.coords.longitude }
+      if (D.cellAt(pos.lat, pos.lng) < 0) return fallback()
+      setA(pos); setFlyTo({ ...pos, zoom: 15 }); setMode(B ? 'explore' : 'pickB')
+    }, fallback, { enableHighAccuracy: true, timeout: 8000 })
+  }
   const runDemo = (d) => { setA(d.A); setB(d.B); setMode('explore'); setFlyTo({ bounds: [[Math.min(d.A.lng, d.B.lng), Math.min(d.A.lat, d.B.lat)], [Math.max(d.A.lng, d.B.lng), Math.max(d.A.lat, d.B.lat)]] }) }
 
   const routesForMap = useMemo(() => (plan ? plan.coords : null), [plan])
@@ -137,9 +148,9 @@ function Main({ D, lang, setLang, t, ft }) {
         </nav>
         <div className="tabbody">
           {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports }} />}
-          {tab === 'route' && <RouteTab {...{ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
+          {tab === 'route' && <RouteTab {...{ D, t, lang, plan, A, B, H, setMode, runDemo, locate, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
-          {tab === 'police' && <PoliceTab {...{ D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 15 }) } }} />}
+          {tab === 'police' && <PoliceTab {...{ D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
 
@@ -233,7 +244,7 @@ function Explain({ D, t, ft, view, H, i }) {
 }
 
 /* --------------------------------------------------------------- Маршрут */
-function RouteTab({ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch }) {
+function RouteTab({ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch, locate }) {
   const f = (p) => (p ? `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : t.notSet)
   const mins = (km) => Math.round((km / 4.8) * 60)
   let res = null
@@ -264,7 +275,7 @@ function RouteTab({ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch }) {
       <h2>{t.routeTitle}</h2>
       <p className="muted">{t.routeIntro}</p>
       <div className="card">
-        <div className="row between"><span><b style={{ color: '#0b7a4f' }}>A</b> {t.from}: <span className="muted">{f(A)}</span></span><button className="btn" onClick={() => setMode('pickA')}>{t.onMap}</button></div>
+        <div className="row between"><span><b style={{ color: '#0b7a4f' }}>A</b> {t.from}: <span className="muted">{f(A)}</span></span><span className="row"><button className="btn" onClick={locate} title={t.here}>📍</button><button className="btn" onClick={() => setMode('pickA')}>{t.onMap}</button></span></div>
         <div className="row between" style={{ marginTop: 8 }}><span><b style={{ color: '#d7263d' }}>B</b> {t.to}: <span className="muted">{f(B)}</span></span><button className="btn" onClick={() => setMode('pickB')}>{t.onMap}</button></div>
       </div>
       <div className="row">{DEMOS.map((d, k) => <button key={k} className="btn" onClick={() => runDemo(d)}>{t.demoRoute}: {d.name[lang]}</button>)}</div>

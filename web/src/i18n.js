@@ -64,6 +64,7 @@ export const T = {
     placeDesc: 'Безопасное место «Call Umida»: персонал поможет, можно подождать и позвонить.',
     levels: ['Низкий', 'Средний', 'Высокий', 'Очень высокий'],
     tags: { light: 'Фонарь', people: 'Патруль', stop_m: 'Патруль', reports: 'Камера', safe_m: 'Партнёр' },
+    here: 'Моё местоположение', geoFallback: 'Вы вне зоны покрытия (Ташкент) — взята демо-точка в центре',
     loading: 'Загружаем модель…', play: 'Анимация по часам', lang: 'Язык',
   },
   uz: {
@@ -130,6 +131,7 @@ export const T = {
     placeDesc: "«Call Umida» xavfsiz joyi: xodimlar yordam beradi, kutish va qo'ng'iroq qilish mumkin.",
     levels: ['Past', "O'rta", 'Yuqori', 'Juda yuqori'],
     tags: { light: 'Chiroq', people: 'Patrul', stop_m: 'Patrul', reports: 'Kamera', safe_m: 'Hamkor' },
+    here: 'Mening joylashuvim', geoFallback: 'Siz qamrov hududidan tashqaridasiz (Toshkent) — markazdagi demo nuqta olindi',
     loading: 'Model yuklanmoqda…', play: "Soatlar bo'yicha animatsiya", lang: 'Til',
   },
 }
