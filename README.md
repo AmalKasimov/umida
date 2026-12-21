@@ -1,14 +1,93 @@
-# Umida — xavfsiz yo'l
+# Umida — безопасный путь для женщин в Ташкенте
 
-Ayollar uchun xavfsiz yo'l va ko'cha tazyiqi xavfini oldindan bashorat qiluvchi sun'iy intellekt platformasi (MVP).
-«Jamoat xavfsizligi – 2026» xakatoni, «Vortex» jamoasi.
+**Сайт:** https://amalkasimov.github.io/umida/ · интерфейс на русском и узбекском (RU / UZ)
 
-- Toshkent bo'yicha 250 m lik kataklarda soatma-soat xavf bashorati
-- Tushuntiriladigan AI: har bir omilning hissasi
-- Xavf bilan og'irlangan A* — xavfsiz yo'l, «Call Umida» joylari orqali
-- SOS va «Kuzatib qo'y» taymeri
-- IIO va hokimiyat uchun top-5 xavfli hudud va tavsiyalar (CSV eksport)
+ИИ-платформа, которая прогнозирует риск уличного домогательства по городу **на каждый час**,
+предлагает **безопасный маршрут** через места «Call Umida» и даёт **SOS** и режим **«Проводи меня»**.
+Для ОВД и хокимията — панель с зонами риска и конкретными мерами: фонарь, патруль, камера.
 
-> Barcha ma'lumotlar namunaviy (sintetik). Pilotda real manbalar bilan almashtiriladi.
+Хакатон «Jamoat xavfsizligi – 2026», трек «Prediktiv tahlil». Команда Vortex.
 
-Texnologiya: HTML + JavaScript, Leaflet, OpenStreetMap. Server talab qilinmaydi.
+> ⚠️ **Все данные демонстрационные (синтетические).** Они сгенерированы скриптом `ml/pipeline.py`
+> и правдоподобно имитируют городскую картину (центр светлее и люднее, ночью риск выше,
+> парки и промзоны темнее). Это **не** статистика МВД и не реальные инциденты. Координаты станций
+> метро приблизительные, места «Call Umida» — условные демо-точки.
+
+## Проблема
+
+- Более 90% девушек и молодых женщин, столкнувшихся с домогательствами на улице, не обращаются в полицию
+  (UN Women, цит. по UNDP). Поэтому нет данных, где и когда опасно, а решения о патрулях и освещении принимаются на глаз.
+- С 2023 года за домогательства и преследование предусмотрена ответственность, с марта 2026 — арест до 5 суток.
+  Но цифрового инструмента для **профилактики** нет.
+- Существующие SOS-решения ограничены: госприложение SOS выдаётся только при охранном ордере, SOS у операторов платный.
+  300+ мест UNDP «Call Umida» известны только по наклейкам на дверях — нет карты и маршрутов.
+
+## Решение
+
+| Функция | Что делает |
+|---|---|
+| Карта риска | Ташкент разбит на ячейки 250×250 м; прогноз на каждый час 0–23 (ползунок, анимация) |
+| Объяснимый ИИ | По клику на ячейку — вклад 5 факторов (SHAP): освещённость, поток людей, остановки, отметки граждан, расстояние до открытого безопасного места |
+| Безопасный маршрут | A* с весом риска, путь обязательно через открытое место «Call Umida»; сравнение с кратчайшим («+2 мин, риск −56%») |
+| SOS и «Проводи меня» | Таймер; если не нажато «Я дошла» — близким уходит сообщение с геолокацией (имитация Telegram) |
+| «Здесь страшно» | Анонимная отметка; прогноз сразу пересчитывается |
+| Панель ОВД | Топ-10 зон на выбранный час, главный фактор и мера (фонарь / патруль / камера / партнёр), выгрузка плана в CSV |
+
+**Приватность by design:** распознавания лиц нет (с камер берётся только число людей), отметки анонимны,
+геолокация отправляется только при SOS и только выбранным близким. Персональные данные не собираются.
+
+## Архитектура
+
+```
+ml/pipeline.py ──► web/public/data/*.json ──► web/ (React + Vite + MapLibre) ──► GitHub Pages
+      │                     │
+      │                     └──► api/main.py (FastAPI, заготовка для пилота)
+      └─ синтетика → LightGBM → SHAP TreeExplainer
+```
+
+- **`ml/`** — генерация данных (сетка 2 295 ячеек × 24 часа × 30 дней ≈ 1,65 млн строк),
+  обучение LightGBM (ROC-AUC ≈ 0,88 на отложенной выборке), SHAP-значения для каждой ячейки и часа, экспорт в JSON.
+  Признаки: освещённость (ночью — по снимкам VIIRS, днём — солнце), поток людей (чел/ч), расстояние до остановки,
+  плотность анонимных отметок, расстояние до **открытого сейчас** места «Call Umida».
+- **`web/`** — React 18 + Vite + MapLibre GL, тайлы OpenStreetMap. Вся логика маршрутов и панели работает в браузере,
+  сервер не нужен. Индекс риска 0–100 — процентиль прогноза среди всех ячеек и часов.
+  Новая отметка «здесь страшно» учитывается сразу локальной поправкой (наклон SHAP-зависимости), полное переобучение — по расписанию.
+- **`api/`** — FastAPI: `/health`, `/risk?hour=`, `/cell?lat=&lng=&hour=` (прогноз + SHAP), `/police/top`, `POST /reports`.
+  В пилоте сюда подключаются агрегированный поток людей с камер «Безопасный город», Virtual-SOS и Telegram-бот.
+
+## Как запустить
+
+```bash
+# 1. Модель и данные (Python 3.10+)
+python -m venv .venv && source .venv/bin/activate
+pip install -r ml/requirements.txt
+python ml/pipeline.py            # перезапишет web/public/data/*.json
+
+# 2. Веб-приложение (Node 18+)
+cd web && npm install && npm run dev      # http://localhost:5173/umida/
+
+# 3. API (по желанию)
+pip install -r api/requirements.txt
+uvicorn api.main:app --reload             # http://localhost:8000/docs
+```
+
+Деплой: каждый push в `main` собирает `web/` и публикует на GitHub Pages (`.github/workflows/deploy.yml`).
+
+## Внедрение
+
+1. Пилот в одном районе Ташкента (ОВД, хокимият, UNDP «Call Umida»): реальная освещённость VIIRS, агрегаты с камер, отметки граждан.
+2. Весь Ташкент. 3. Областные центры.
+
+Финансы (предварительно): пилот на 6 мес. ≈ 250 млн сум; поддержка по Ташкенту ≈ 600 млн сум/год.
+Модель: бесплатно для граждан; B2G — лицензия панели для ОВД и хокимията; B2B — знак «безопасный партнёр» для ТЦ, кафе, такси.
+
+## Источники
+
+- UNDP Uzbekistan — Call Umida (300+ безопасных мест): https://www.undp.org/uzbekistan/press-releases/undp-and-tashkent-city-khokimiyat-create-mural-calling-safer-streets-women-and-girls
+- UN Women (2016), цит. UNDP — 90% не обращаются: https://www.undp.org/node/409386
+- Указ, март 2026 — арест до 5 суток: https://anhor.uz/ru/news/new-41
+- Госприложение SOS — только при охранном ордере: https://bes.media/news/v-uzbekistane-chast-platezhey-s-1-aprelya-pereveli-v-beznalichniy-format/
+- Mobiuz SOS (платный): https://mobi.uz/en/uslugi/other/emergency-assistance/
+- Указ 01.12.2026 «Цифровая охрана»: https://www.spot.uz/ru/2026/12/03/digital-security-platform/
+
+Картографические данные © участники OpenStreetMap.

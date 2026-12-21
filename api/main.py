@@ -1,0 +1,112 @@
+"""
+Umida API — заготовка на FastAPI.
+
+Отдаёт те же данные, что фронтенд берёт из статических JSON (web/public/data),
+и принимает анонимные отметки «здесь страшно». В пилоте сюда подключаются:
+- поток людей с камер «Безопасный город» (только агрегированное число, без лиц);
+- переобучение модели по расписанию (ml/pipeline.py);
+- Virtual-SOS / Telegram-бот для уведомлений близким.
+
+Запуск:  uvicorn api.main:app --reload   (из корня репозитория)
+"""
+from __future__ import annotations
+
+import json
+import math
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+
+DATA = Path(__file__).resolve().parent.parent / "web" / "public" / "data"
+meta = json.loads((DATA / "meta.json").read_text())
+cells = json.loads((DATA / "cells.json").read_text())
+risk = json.loads((DATA / "risk.json").read_text())
+places = json.loads((DATA / "places.json").read_text())
+FEATURES = [f["key"] for f in meta["features"]]
+N = len(cells["lat"])
+
+app = FastAPI(title="Umida API", version="0.1.0",
+              description="Прогноз риска уличного домогательства по ячейкам 250 м (демо-данные).")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+# Анонимные отметки хранятся только как координата ячейки и час — без IP, ID устройства и т.п.
+REPORTS: list[dict] = []
+
+
+def cell_at(lat: float, lng: float) -> int:
+    b = meta["bbox"]
+    r = math.floor((lat - b["s"]) / meta["dlat"])
+    c = math.floor((lng - b["w"]) / meta["dlng"])
+    if r < 0 or c < 0 or r >= meta["rows"] or c >= meta["cols"]:
+        raise HTTPException(404, "Точка вне зоны покрытия (Ташкент)")
+    return r * meta["cols"] + c
+
+
+def sigmoid(z: float) -> float:
+    return 1 / (1 + math.exp(-z))
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "cells": N, "auc": meta["auc"], "note": meta["note"]}
+
+
+@app.get("/risk")
+def risk_map(hour: int = Query(ge=0, le=23)):
+    """Вероятность инцидента для всех ячеек на заданный час."""
+    hr = risk[hour]
+    return {"hour": hour, "cells": N, "probability": [round(sigmoid(z), 4) for z in hr["logit"]]}
+
+
+@app.get("/cell")
+def explain_cell(lat: float, lng: float, hour: int = Query(ge=0, le=23)):
+    """Прогноз и SHAP-объяснение для ячейки, в которую попадает точка."""
+    i = cell_at(lat, lng)
+    hr = risk[hour]
+    return {
+        "cell": i, "hour": hour,
+        "probability": round(sigmoid(hr["logit"][i]), 4),
+        "base_logit": meta["base_logit"],
+        "shap": {k: hr["shap"][j][i] for j, k in enumerate(FEATURES)},
+        "nearest_open_safe_place": places["safe"][hr["safe_id"][i]],
+    }
+
+
+@app.get("/police/top")
+def police_top(hour: int = Query(ge=0, le=23), limit: int = Query(10, ge=1, le=50)):
+    """Топ зон риска для патрулирования и главная причина (по SHAP)."""
+    hr = risk[hour]
+    order = sorted(range(N), key=lambda i: hr["logit"][i], reverse=True)[:limit * 8]
+    out: list[dict] = []
+    for i in order:
+        if all(math.hypot((cells["lat"][i] - cells["lat"][z["cell"]]) * meta["ky"],
+                          (cells["lng"][i] - cells["lng"][z["cell"]]) * meta["kx"]) > 0.9 for z in out):
+            top = max(range(len(FEATURES)), key=lambda j: hr["shap"][j][i])
+            out.append({"cell": i, "lat": cells["lat"][i], "lng": cells["lng"][i],
+                        "probability": round(sigmoid(hr["logit"][i]), 4),
+                        "main_factor": FEATURES[top], "action": meta["features"][top]["action"]})
+        if len(out) >= limit:
+            break
+    return out
+
+
+class Report(BaseModel):
+    lat: float = Field(ge=41.0, le=41.6)
+    lng: float = Field(ge=69.0, le=69.6)
+
+
+@app.post("/reports", status_code=201)
+def add_report(r: Report):
+    """Анонимная отметка «здесь страшно». Сохраняется только ячейка и час."""
+    i = cell_at(r.lat, r.lng)
+    REPORTS.append({"cell": i, "hour": time.localtime().tm_hour})
+    return {"accepted": True, "cell": i, "total": len(REPORTS)}
+
+
+@app.post("/sos")
+def sos():
+    """Заготовка: в пилоте — отправка близким через Telegram-бота / Virtual-SOS."""
+    raise HTTPException(501, "В MVP уведомление имитируется на клиенте")
