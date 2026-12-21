@@ -211,3 +211,4 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
 .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
 .cats .btn { justify-content: flex-start; min-height: 48px }
 .linkbtn { border: 0; background: none; color: var(--brand); text-decoration: underline; font: inherit; cursor: pointer; padding: 0 2px }
+.card.ext a.btn { text-decoration: none; justify-content: center; text-align: center }

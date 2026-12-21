@@ -240,7 +240,7 @@ function Main({ D, lang, setLang, t, ft }) {
         </nav>
         <div className="tabbody">
           {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }} />}
-          {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
+          {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, watch, escortReal: (m) => startWatch(m, 1), startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
           {tab === 'police' && <PoliceTab {...{ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
@@ -351,7 +351,8 @@ function Explain({ D, G, t, ft, view, H, i, lang }) {
 }
 
 /* --------------------------------------------------------------- Маршрут */
-function RouteTab({ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch }) {
+function RouteTab({ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch, watch, escortReal }) {
+  const [escort, setEscort] = useState(true)
   const mins = (m) => Math.max(1, Math.round(m / 80))
   const eta = (m) => { const d = new Date(Date.now() + mins(m) * 60000); return d.toTimeString().slice(0, 5) }
   let res = null
@@ -383,6 +384,19 @@ function RouteTab({ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, s
             try { if (navigator.share) { await navigator.share({ title: 'Umida', text: t.shareText, url }); return } await navigator.clipboard.writeText(url); toast(t.copied) } catch { toast(url) }
           }}>🔗 {t.share}</button>
         </div>
+        <div className="card ext">
+          <b>{t.extTitle}</b>
+          <div className="row" style={{ marginTop: 8 }}>
+            {['yandex', 'google'].map((k) => (
+              <a key={k} className="btn grow" href={extUrl(k, A, B, steps)} target="_blank" rel="noopener noreferrer"
+                onClick={() => { if (escort && !watch) { escortReal(Math.ceil((mins(sm) + 10) / 5) * 5); toast(t.extEscortOn) } }}>
+                {k === 'yandex' ? t.extYandex : t.extGoogle}
+              </a>
+            ))}
+          </div>
+          <label className="small" style={{ marginTop: 8, display: 'flex', gap: 8, alignItems: 'flex-start' }}><input type="checkbox" style={{ marginTop: 3, flex: 'none' }} checked={escort} onChange={(e) => setEscort(e.target.checked)} /> {t.extEscort}</label>
+          <p className="muted small" style={{ margin: '6px 0 0' }}>{t.extNote}</p>
+        </div>
         <h3>{t.steps}</h3>
         <ol className="steps">
           {steps.map((st, k) => (
@@ -410,6 +424,27 @@ function RouteTab({ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, s
       {res}
     </section>
   )
+}
+
+// Промежуточные точки безопасного маршрута для внешних карт: место «Call Umida» + главные повороты, по порядку
+function waypoints(steps, max) {
+  const place = steps.filter((s) => s.place)
+  const turns = steps.filter((s) => !s.place && !s.arrive && s.at > 0 && /[→←↩]/.test(s.icon) && s.lat)
+  const total = steps[steps.length - 1]?.at || 1
+  const pick = []
+  const slots = Math.max(0, max - place.length)
+  for (let k = 1; k <= slots && turns.length; k++) {
+    const target = (total * k) / (slots + 1)
+    let best = null
+    for (const s of turns) if (!pick.includes(s) && (!best || Math.abs(s.at - target) < Math.abs(best.at - target))) best = s
+    if (best) pick.push(best)
+  }
+  return [...pick, ...place].sort((a, b) => a.at - b.at).map((s) => `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`)
+}
+function extUrl(kind, A, B, steps) {
+  const a = `${A.lat.toFixed(5)},${A.lng.toFixed(5)}`, b = `${B.lat.toFixed(5)},${B.lng.toFixed(5)}`
+  if (kind === 'yandex') return `https://yandex.uz/maps/?rtext=${[a, ...waypoints(steps, 6), b].join('~')}&rtt=pd`
+  return `https://www.google.com/maps/dir/?api=1&origin=${a}&destination=${b}&travelmode=walking&waypoints=${encodeURIComponent(waypoints(steps, 3).join('|'))}`
 }
 
 function PlaceSearch({ D, G, t, lang, label, color, value, placeholder, onPick, onMap, locate, onClear }) {
