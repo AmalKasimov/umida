@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MapView from './MapView.jsx'
 import { T, FEATURE_TEXT, placeName, fmt, loc, streetName } from './i18n.js'
 import { loadData, hourView, hourlyMeans, reportDelta, isOpen, levelOf, LEVEL_COLORS } from './model.js'
 import { loadStreets, planStreetRoutes, instructions, measure } from './streets.js'
 import ReportChat from './ReportChat.jsx'
+import { SX, HoldButton, FakeCall, HiddenSos, useHiddenSos, recordAudio } from './Safety.jsx'
 
 const pad = (h) => String(h).padStart(2, '0') + ':00'
 let UNITS = ['м', 'км'] // переключается вместе с языком
@@ -66,6 +67,9 @@ function Main({ D, lang, setLang, t, ft }) {
   const [watch, setWatch] = useState(null)
   const [alerts, setAlerts] = useState([])
   const [wmin, setWmin] = useState(15), [fast, setFast] = useState(true)
+  const [hVoice, setHVoice] = useState(false)
+  const [hRec, setHRec] = useState(() => { try { return localStorage.getItem('umida-rec') === '1' } catch { return false } })
+  useEffect(() => { try { localStorage.setItem('umida-rec', hRec ? '1' : '0') } catch { /* */ } }, [hRec])
 
   const delta = useMemo(() => reportDelta(D, userReports), [D, userReports])
   const view = useMemo(() => hourView(D, H, delta), [D, H, delta])
@@ -127,8 +131,17 @@ function Main({ D, lang, setLang, t, ft }) {
   function sendAlert(kind) {
     const pos = curPos(), n = nearestOpen(pos)
     const a = { id: Date.now(), kind, pos, near: n, time: tashkentTime(), to: contactList }
-    setAlerts((x) => [a, ...x]); setModal({ type: 'sent', alert: a }); setFlyTo({ lat: pos.lat, lng: pos.lng, zoom: 15 })
+    setAlerts((x) => [a, ...x]); setFlyTo({ lat: pos.lat, lng: pos.lng, zoom: 15 })
+    if (kind === 'hidden') toast(SX[lang].hiddenSent); else setModal({ type: 'sent', alert: a })
+    if (hRec && kind !== 'watch' && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) {
+      setAlerts((x) => x.map((y) => (y.id === a.id ? { ...y, rec: 'on' } : y)))
+      recordAudio(30).then((url) => setAlerts((x) => x.map((y) => (y.id === a.id ? { ...y, rec: url } : y))))
+        .catch(() => { setAlerts((x) => x.map((y) => (y.id === a.id ? { ...y, rec: null } : y))); toast(SX[lang].recNo) })
+    }
   }
+  const sosRef = useRef(); sosRef.current = sendAlert
+  const onHiddenSos = useCallback((k) => sosRef.current(k), [])
+  useHiddenSos(onHiddenSos, hVoice, lang)
   const sos = () => setModal({ type: 'count', n: 3 })
   useEffect(() => {
     if (modal?.type !== 'count') return
@@ -247,7 +260,7 @@ function Main({ D, lang, setLang, t, ft }) {
           {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab }} />}
           {tab === 'report' && <ReportChat {...{ D, G, t, lang, nowH: tashkentHour(), chat, setChat, setFlyTo, setMode, mapPick, setMapPick, toast, sos, addReport: (r) => { setUserReports((x) => [...x, r]); setH(r.h) } }} />}
           {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, watch, escortReal: (m) => startWatch(m, 1), startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
-          {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
+          {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos: onHiddenSos }} />}
           {tab === 'police' && <PoliceTab {...{ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
@@ -546,7 +559,8 @@ function Onboarding({ t, onb, setOnb }) {
 }
 
 /* ------------------------------------------------------- SOS и «Проводи меня» */
-function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }) {
+function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos }) {
+  const x = SX[lang]
   const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`
   return (
     <section>
@@ -580,7 +594,17 @@ function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatc
       </div>
       <button className="btn danger block big" onClick={sos}>{t.sosBig}</button>
       <button className="btn block" style={{ marginTop: 8 }} onClick={toNearestSafe}>🛡 {t.nearestSafe}</button>
-      {alerts.map((a) => <div className="card" key={a.id}><b>{a.kind === 'sos' ? 'SOS' : t.watch} · {a.time}</b><Messages a={a} t={t} lang={lang} /></div>)}
+      <HoldButton x={x} onSos={onSos} toast={toast} />
+      <FakeCall x={x} toast={toast} />
+      <HiddenSos x={x} voice={hVoice} setVoice={setHVoice} rec={hRec} setRec={setHRec} />
+      {alerts.map((a) => (
+        <div className="card" key={a.id}>
+          <b>{a.kind === 'watch' ? t.watch : 'SOS'} · {a.time}</b>
+          <Messages a={a} t={t} lang={lang} />
+          {a.rec === 'on' && <p className="small rec">● {x.recOn}</p>}
+          {a.rec && a.rec !== 'on' && <div className="small" style={{ marginTop: 6 }}>{x.recDone}<audio controls src={a.rec} style={{ width: '100%', marginTop: 4 }} /></div>}
+        </div>
+      ))}
     </section>
   )
 }
@@ -591,7 +615,7 @@ function Messages({ a, t, lang }) {
   return a.to.map((c) => (
     <div className="msg" key={c}>
       <div className="from">{fmt(t.tgFor, { c })}</div>
-      {a.kind === 'sos' ? t.msgSos : t.msgWatch}<br />
+      {a.kind === 'watch' ? t.msgWatch : t.msgSos}{a.kind === 'hold' ? ` (${SX[lang].holdSent})` : ''}<br />
       {t.msgLoc}: <a href={url} target="_blank" rel="noopener noreferrer">{ll}</a><br />
       {t.msgTime}: {a.time}<br />
       {t.msgSafe}: {a.near.p ? `${placeName(a.near.p, lang)} — ${fmtD(a.near.m)}` : t.none}<br />
@@ -613,7 +637,7 @@ function Modal({ modal, setModal, t, lang, contactList, toast, onToSafe }) {
           </>
         ) : (
           <>
-            <h2>{modal.alert.kind === 'sos' ? t.sosSent : t.autoSent}</h2>
+            <h2>{modal.alert.kind === 'watch' ? t.autoSent : t.sosSent}</h2>
             <p className="muted">{t.gotMsg}</p>
             <Messages a={modal.alert} t={t} lang={lang} />
             <div className="row" style={{ marginTop: 10 }}>
