@@ -12,7 +12,7 @@ const tashkentTime = () => { try { return new Intl.DateTimeFormat('en-GB', { hou
 const SIM = 30 // во сколько раз ускорена демо-навигация
 const DEMOS = [
   { night: true, name: { ru: 'Ойбек → Хамид Олимжон', uz: 'Oybek → Hamid Olimjon' }, A: { lat: 41.29681, lng: 69.28021 }, B: { lat: 41.31702, lng: 69.29217 } },
-  { night: true, name: { ru: 'Амир Темур → Пушкин', uz: 'Amir Temur → Pushkin' }, A: { lat: 41.30804, lng: 69.2832 }, B: { lat: 41.32151, lng: 69.29815 } },
+  { night: true, name: { ru: 'Анхор → сквер Амира Темура', uz: 'Anhor → Amir Temur xiyoboni' }, A: { lat: 41.3185, lng: 69.251 }, B: { lat: 41.3111, lng: 69.2797 } },
 ]
 
 function readLang() { try { return localStorage.getItem('umida-lang') || 'ru' } catch { return 'ru' } }
@@ -36,10 +36,14 @@ function Main({ D, lang, setLang, t, ft }) {
   useEffect(() => { loadStreets(D).then(setG) }, [D])
   // маршрут из ссылки: #a=lat,lng&b=lat,lng&h=22
   useEffect(() => {
+    const read = () => {
     const q = new URLSearchParams(location.hash.slice(1)), pt = (v) => { const [lat, lng] = (v || '').split(',').map(Number); return D.cellAt(lat, lng) >= 0 ? { lat, lng } : null }
     const a = pt(q.get('a')), b = pt(q.get('b')), h = +q.get('h')
     if (q.has('h') && h >= 0 && h < 24) setH(h)
-    if (a && b) { setA(a); setB(b); setTab('route'); setOnb(-1); setFlyTo({ bounds: [[Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)], [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)]] }) }
+    if (a && b) { setNav(null); setA(a); setB(b); setTab('route'); setOnb(-1); setFlyTo({ bounds: [[Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)], [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)]] }) }
+    }
+    read(); addEventListener('hashchange', read)
+    return () => removeEventListener('hashchange', read)
   }, [D])
   const [tab, setTab] = useState('map')
   const [mode, setMode] = useState('explore')
@@ -177,6 +181,13 @@ function Main({ D, lang, setLang, t, ft }) {
       setA(pos); setFlyTo({ ...pos, zoom: 15 }); setMode(B ? 'explore' : 'pickB')
     }, fallback, { enableHighAccuracy: true, timeout: 8000 })
   }
+  // «Где укрыться»: маршрут к ближайшему открытому месту «Call Umida» от текущей точки
+  const toNearestSafe = () => {
+    const go = (pos) => { const n = nearestOpen(pos); if (!n.p) return; setNav(null); setA({ ...pos, label: t.myPlace }); setB({ lat: n.p.lat, lng: n.p.lng, label: placeName(n.p, lang) }); setTab('route'); setFlyTo({ bounds: [[Math.min(pos.lng, n.p.lng), Math.min(pos.lat, n.p.lat)], [Math.max(pos.lng, n.p.lng), Math.max(pos.lat, n.p.lat)]] }) }
+    const fb = () => { toast(t.geoFallback); go(A || { lat: 41.3111, lng: 69.2797 }) }
+    if (!navigator.geolocation) return fb()
+    navigator.geolocation.getCurrentPosition((p) => { const pos = { lat: p.coords.latitude, lng: p.coords.longitude }; D.cellAt(pos.lat, pos.lng) < 0 ? fb() : go(pos) }, fb, { enableHighAccuracy: true, timeout: 5000 })
+  }
   const runDemo = (d) => { setNav(null); setA(d.A); setB(d.B); if (d.night) setH(22); setMode('explore'); setFlyTo({ bounds: [[Math.min(d.A.lng, d.B.lng), Math.min(d.A.lat, d.B.lat)], [Math.max(d.A.lng, d.B.lng), Math.max(d.A.lat, d.B.lat)]] }) }
 
   const routesForMap = useMemo(() => (plan?.coords ? (nav ? { safe: plan.coords.safe } : plan.coords) : null), [plan, !!nav])
@@ -211,8 +222,8 @@ function Main({ D, lang, setLang, t, ft }) {
         </nav>
         <div className="tabbody">
           {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports, lang }} />}
-          {tab === 'route' && <RouteTab {...{ D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
-          {tab === 'safe' && <SafeTab {...{ t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
+          {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
+          {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
           {tab === 'police' && <PoliceTab {...{ D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
@@ -309,7 +320,7 @@ function Explain({ D, t, ft, view, H, i, lang }) {
 }
 
 /* --------------------------------------------------------------- Маршрут */
-function RouteTab({ D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch }) {
+function RouteTab({ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch }) {
   const mins = (m) => Math.max(1, Math.round(m / 80))
   const eta = (m) => { const d = new Date(Date.now() + mins(m) * 60000); return d.toTimeString().slice(0, 5) }
   let res = null
@@ -363,6 +374,7 @@ function RouteTab({ D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setM
         <PlaceSearch {...{ D, G, t, lang, label: 'A', color: '#0b7a4f', value: A, placeholder: t.searchFrom, onPick: (p) => { setA(p); setFlyTo({ ...p, zoom: 15 }) }, onMap: () => setMode('pickA'), locate, onClear: () => setA(null) }} />
         <PlaceSearch {...{ D, G, t, lang, label: 'B', color: '#d7263d', value: B, placeholder: t.searchTo, onPick: (p) => { setB(p); if (A) setFlyTo({ bounds: [[Math.min(A.lng, p.lng), Math.min(A.lat, p.lat)], [Math.max(A.lng, p.lng), Math.max(A.lat, p.lat)]] }); else setFlyTo({ ...p, zoom: 15 }) }, onMap: () => setMode('pickB'), onClear: () => setB(null) }} />
       </div>
+      <button className="btn block" style={{ marginBottom: 8 }} onClick={toNearestSafe}>🛡 {t.nearestSafe}</button>
       <div className="row">{DEMOS.map((d, k) => <button key={k} className="btn" onClick={() => runDemo(d)}>{t.demoRoute} 22:00: {d.name[lang]}</button>)}</div>
       {res}
     </section>
@@ -461,7 +473,7 @@ function Onboarding({ t, onb, setOnb }) {
 }
 
 /* ------------------------------------------------------- SOS и «Проводи меня» */
-function SafeTab({ t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }) {
+function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }) {
   const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`
   return (
     <section>
@@ -494,6 +506,7 @@ function SafeTab({ t, lang, contacts, setContacts, watch, setWatch, wmin, setWmi
         )}
       </div>
       <button className="btn danger block big" onClick={sos}>{t.sosBig}</button>
+      <button className="btn block" style={{ marginTop: 8 }} onClick={toNearestSafe}>🛡 {t.nearestSafe}</button>
       {alerts.map((a) => <div className="card" key={a.id}><b>{a.kind === 'sos' ? 'SOS' : t.watch} · {a.time}</b><Messages a={a} t={t} lang={lang} /></div>)}
     </section>
   )
