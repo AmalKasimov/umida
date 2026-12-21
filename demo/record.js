@@ -90,6 +90,8 @@ const OVERLAY = `
     await clickEl(btn('Здесь страшно'))
     const [x, y] = await geo(41.2985, 69.2555)
     await clickAt(x, y)
+    await sleep(500)
+    await clickEl(p.locator('.cats button').first())
   })
 
   // 5. Безопасный маршрут
