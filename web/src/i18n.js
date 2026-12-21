@@ -217,3 +217,6 @@ Object.assign(T.ru, X.ru); Object.assign(T.uz, X.uz)
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: "'", ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h' }
 export const translit = (s) => s.replace(/[\u0400-\u04FF]/g, (ch) => { const lo = ch.toLowerCase(), r = TR[lo] ?? ch; return ch === lo ? r : r.charAt(0).toUpperCase() + r.slice(1) })
 export const loc = (s, lang) => (lang === 'uz' ? translit(s) : s)
+const STREET_UZ = [[/\bулица\b/gi, "ko'chasi"], [/\bпроспект\b/gi, 'shoh ko\'chasi'], [/\bпереулок\b/gi, "tor ko'chasi"], [/\bплощадь\b/gi, 'maydoni'], [/\bсквер\b/gi, 'xiyoboni'], [/\bпроезд\b/gi, "o'tish yo'li"], [/\bтупик\b/gi, "berk ko'cha"], [/\bмассив\b/gi, 'massivi']]
+export const streetName = (s, lang) => (lang === 'uz' ? cap1(translit(STREET_UZ.reduce((x, [re, r]) => x.replace(new RegExp(re.source.replace(/\\b/g, '(?<![\\p{L}])').replace(/\(\?<!\[\\p\{L\}\]\)$/, ''), 'giu'), r), s))) : s)
+const cap1 = (x) => x.charAt(0).toUpperCase() + x.slice(1)

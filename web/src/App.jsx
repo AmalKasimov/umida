@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView from './MapView.jsx'
-import { T, FEATURE_TEXT, placeName, fmt, loc } from './i18n.js'
+import { T, FEATURE_TEXT, placeName, fmt, loc, streetName } from './i18n.js'
 import { loadData, hourView, hourlyMeans, reportDelta, isOpen, levelOf, LEVEL_COLORS } from './model.js'
 import { loadStreets, planStreetRoutes, instructions, measure } from './streets.js'
 
@@ -70,7 +70,7 @@ function Main({ D, lang, setLang, t, ft }) {
     if (!p) return { fail: true }
     return { ...p, viaP: p.via >= 0 ? D.places.safe[p.via] : null }
   }, [G, D, view, A, B, H])
-  const steps = useMemo(() => (plan && !plan.fail ? instructions(G, plan, lang, (p) => placeName(p, lang), plan.viaP) : []), [G, plan, lang])
+  const steps = useMemo(() => (plan && !plan.fail ? instructions(G, plan, lang, (p) => placeName(p, lang), plan.viaP).map((st) => (st.place || !st.street ? st : { ...st, street: streetName(st.street, lang) })) : []), [G, plan, lang])
   const M = useMemo(() => (plan && !plan.fail ? measure(plan.coords.safe) : null), [plan])
   const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along?.has(p.id) })), [D, H, plan])
 
