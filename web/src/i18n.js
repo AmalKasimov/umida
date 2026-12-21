@@ -157,3 +157,59 @@ const PLACE_UZ = { 'Супермаркет': 'Supermarket', 'Кафе': 'Kafe', 
 export const placeName = (p, lang) => (lang === 'uz' ? p.name.replace(p.type, PLACE_UZ[p.type] || p.type) : p.name)
 
 export const fmt = (s, vars = {}) => s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '')
+
+// ---- Тексты навигации, онбординга и поиска (добавлены к основным словарям)
+const X = {
+  ru: {
+    contribNote: 'Красный — фактор повышает риск, зелёный — снижает (по объяснению SHAP).',
+    routeIntro: 'Маршрут строится по реальным улицам и тротуарам (OpenStreetMap): не самый короткий, а самый безопасный — по освещённым и людным улицам и через открытое место «Call Umida».',
+    effect: ['сильно снижает', 'снижает', 'почти не влияет', 'повышает', 'сильно повышает'],
+    searchFrom: 'Откуда: улица, метро или место', searchTo: 'Куда: улица, метро или место',
+    myPlace: 'Моё местоположение', street: 'улица', metro: 'метро', clear: 'Очистить',
+    streetsLoading: 'Загружаю карту улиц…', noRoute: 'Не удалось проложить путь между точками — выберите точки ближе к улицам.',
+    steps: 'Пошагово', startNav: 'Начать навигацию', navEnd: 'Завершить', arriveAt: 'Прибытие',
+    left: 'осталось', inM: 'через {d}', thenOn: 'по', offRoute: 'Вы ушли с маршрута', reroute: 'Перестроить',
+    navSim: 'Демо-навигация: движение по маршруту симулируется (вы не в Ташкенте или GPS недоступен).',
+    navGps: 'Навигация по GPS. Координаты остаются на устройстве.',
+    navWatch: '«Проводи меня» включён: {c} получат сигнал, если вы не дойдёте вовремя.',
+    arrivedNav: 'Вы на месте! Близким отправлено: «Я дошла» ✓',
+    navStopped: 'Навигация завершена, «Проводи меня» выключен',
+    sharedOnly: 'Только «Проводи меня»', nowBtn: 'Сейчас',
+    help: 'Как пользоваться', next: 'Далее', go: 'Начать', skip: 'Пропустить',
+    onb: [
+      ['Карта риска', 'Цвет ячейки — прогноз риска на выбранный час. Двигайте ползунок времени вверху: ночью риск растёт. Нажмите на ячейку — Umida объяснит, почему там опасно.'],
+      ['Безопасный маршрут', 'Во вкладке «Маршрут» укажите, куда идёте. Umida проведёт по освещённым людным улицам через открытое место «Call Umida» и даст пошаговые подсказки.'],
+      ['Вы не одна', '«Проводи меня» сообщит близким, если вы не дошли вовремя. Красная кнопка SOS отправит геолокацию за 3 секунды. Отметка «Здесь страшно» — анонимна.'],
+    ],
+    eta: 'мин', walkTime: 'пешком',
+  },
+  uz: {
+    contribNote: 'Qizil — omil xavfni oshiradi, yashil — kamaytiradi (SHAP tushuntirishi bo\'yicha).',
+    routeIntro: "Yo'l haqiqiy ko'chalar va trotuarlar bo'yicha (OpenStreetMap) quriladi: eng qisqa emas, eng xavfsiz — yoritilgan, odamli ko'chalar va ochiq «Call Umida» joyi orqali.",
+    effect: ['kuchli kamaytiradi', 'kamaytiradi', 'deyarli ta\'sir qilmaydi', 'oshiradi', 'kuchli oshiradi'],
+    searchFrom: "Qayerdan: ko'cha, metro yoki joy", searchTo: "Qayerga: ko'cha, metro yoki joy",
+    myPlace: 'Mening joylashuvim', street: "ko'cha", metro: 'metro', clear: 'Tozalash',
+    streetsLoading: "Ko'chalar xaritasi yuklanmoqda…", noRoute: "Nuqtalar orasida yo'l topilmadi — ko'chaga yaqinroq nuqtani tanlang.",
+    steps: 'Qadamma-qadam', startNav: 'Navigatsiyani boshlash', navEnd: 'Tugatish', arriveAt: 'Yetib borish',
+    left: 'qoldi', inM: '{d} dan keyin', thenOn: "bo'ylab", offRoute: "Siz yo'ldan chiqdingiz", reroute: 'Qayta qurish',
+    navSim: "Demo-navigatsiya: harakat simulyatsiya qilinadi (siz Toshkentda emassiz yoki GPS mavjud emas).",
+    navGps: 'GPS navigatsiya. Koordinatalar qurilmada qoladi.',
+    navWatch: "«Kuzatib qo'y» yoqildi: vaqtida yetib bormasangiz, {c} signal oladi.",
+    arrivedNav: 'Yetib keldingiz! Yaqinlarga yuborildi: «Yetib keldim» ✓',
+    navStopped: "Navigatsiya tugadi, «Kuzatib qo'y» o'chirildi",
+    sharedOnly: "Faqat «Kuzatib qo'y»", nowBtn: 'Hozir',
+    help: 'Qanday foydalanish', next: 'Keyingi', go: 'Boshlash', skip: "O'tkazib yuborish",
+    onb: [
+      ['Xavf xaritasi', "Katak rangi — tanlangan soat uchun xavf prognozi. Yuqoridagi vaqt slayderini suring: kechasi xavf oshadi. Katakni bosing — Umida sababini tushuntiradi."],
+      ["Xavfsiz yo'l", "«Yo'l» bo'limida qayerga borishingizni kiriting. Umida yoritilgan, odamli ko'chalar va ochiq «Call Umida» joyi orqali olib boradi."],
+      ['Siz yolg\'iz emassiz', "«Kuzatib qo'y» vaqtida yetib bormasangiz yaqinlaringizga xabar beradi. Qizil SOS tugmasi 3 soniyada joylashuvni yuboradi. «Bu yerda qo'rqinchli» belgisi anonim."],
+    ],
+    eta: 'daq', walkTime: 'piyoda',
+  },
+}
+Object.assign(T.ru, X.ru); Object.assign(T.uz, X.uz)
+
+// Узбекская кириллица → латиница (для названий станций и районов в режиме UZ)
+const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: "'", ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h' }
+export const translit = (s) => s.replace(/[\u0400-\u04FF]/g, (ch) => { const lo = ch.toLowerCase(), r = TR[lo] ?? ch; return ch === lo ? r : r.charAt(0).toUpperCase() + r.slice(1) })
+export const loc = (s, lang) => (lang === 'uz' ? translit(s) : s)

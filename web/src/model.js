@@ -69,7 +69,7 @@ export function hourlyMeans(D, delta) {
 // ---------------------------------------------------------------- маршруты
 const step = (dr, dc) => (dr && dc ? 0.3536 : 0.25)
 
-class Heap {
+export class Heap {
   constructor() { this.a = [] }
   get size() { return this.a.length }
   push(f, i) {

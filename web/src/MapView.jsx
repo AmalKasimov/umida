@@ -113,7 +113,7 @@ export default function MapView({ D, view, night, selected, routes, places, repo
   useEffect(() => whenReady((m) => {
     if (!routes) return m.getSource('routes').setData(empty)
     m.getSource('routes').setData({ type: 'FeatureCollection', features: [
-      { type: 'Feature', properties: { k: 'short' }, geometry: { type: 'LineString', coordinates: routes.short } },
+      ...(routes.short ? [{ type: 'Feature', properties: { k: 'short' }, geometry: { type: 'LineString', coordinates: routes.short } }] : []),
       { type: 'Feature', properties: { k: 'safe' }, geometry: { type: 'LineString', coordinates: routes.safe } },
     ] })
   }), [routes])
@@ -134,6 +134,7 @@ export default function MapView({ D, view, night, selected, routes, places, repo
   useEffect(() => {
     if (!flyTo || !map.current) return
     if (flyTo.bounds) map.current.fitBounds(flyTo.bounds, { padding: 60, duration: 700, maxZoom: 15 })
+    else if (flyTo.ease) map.current.easeTo({ center: [flyTo.lng, flyTo.lat], zoom: flyTo.zoom ?? 16, duration: 450 })
     else map.current.flyTo({ center: [flyTo.lng, flyTo.lat], zoom: flyTo.zoom ?? 15, duration: 700 })
   }, [flyTo])
 

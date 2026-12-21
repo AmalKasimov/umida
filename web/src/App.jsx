@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MapView from './MapView.jsx'
-import { T, FEATURE_TEXT, placeName, fmt } from './i18n.js'
-import { loadData, hourView, hourlyMeans, reportDelta, planRoutes, pathCoords, isOpen, sigmoid, levelOf, LEVEL_COLORS } from './model.js'
+import { T, FEATURE_TEXT, placeName, fmt, loc } from './i18n.js'
+import { loadData, hourView, hourlyMeans, reportDelta, isOpen, levelOf, LEVEL_COLORS } from './model.js'
+import { loadStreets, planStreetRoutes, instructions, measure } from './streets.js'
 
 const pad = (h) => String(h).padStart(2, '0') + ':00'
 let UNITS = ['м', 'км'] // переключается вместе с языком
 const fmtD = (m) => (m < 1000 ? Math.round(m / 10) * 10 + ' ' + UNITS[0] : (m / 1000).toFixed(1) + ' ' + UNITS[1])
+const tashkentHour = () => { try { return +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Tashkent' }).format(new Date()) % 24 } catch { return new Date().getHours() } }
+const tashkentTime = () => { try { return new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Tashkent' }).format(new Date()) } catch { return new Date().toTimeString().slice(0, 5) } }
+const SIM = 30 // во сколько раз ускорена демо-навигация
 const DEMOS = [
-  { name: { ru: 'Ойбек → Хамид Олимжон', uz: 'Oybek → Hamid Olimjon' }, A: { lat: 41.29681, lng: 69.28021 }, B: { lat: 41.31702, lng: 69.29217 } },
-  { name: { ru: 'Амир Темур → Пушкин', uz: 'Amir Temur → Pushkin' }, A: { lat: 41.30804, lng: 69.2832 }, B: { lat: 41.32151, lng: 69.29815 } },
+  { night: true, name: { ru: 'Ойбек → Хамид Олимжон', uz: 'Oybek → Hamid Olimjon' }, A: { lat: 41.29681, lng: 69.28021 }, B: { lat: 41.31702, lng: 69.29217 } },
+  { night: true, name: { ru: 'Амир Темур → Пушкин', uz: 'Amir Temur → Pushkin' }, A: { lat: 41.30804, lng: 69.2832 }, B: { lat: 41.32151, lng: 69.29815 } },
 ]
 
 function readLang() { try { return localStorage.getItem('umida-lang') || 'ru' } catch { return 'ru' } }
@@ -25,7 +29,11 @@ export default function App() {
 }
 
 function Main({ D, lang, setLang, t, ft }) {
-  const [H, setH] = useState(22)
+  const [H, setH] = useState(tashkentHour)
+  const [G, setG] = useState(null)
+  const [nav, setNav] = useState(null)
+  const [onb, setOnb] = useState(() => { try { return localStorage.getItem('umida-onb') ? -1 : 0 } catch { return -1 } })
+  useEffect(() => { loadStreets(D).then(setG) }, [D])
   const [tab, setTab] = useState('map')
   const [mode, setMode] = useState('explore')
   const [selected, setSelected] = useState(-1)
@@ -46,14 +54,14 @@ function Main({ D, lang, setLang, t, ft }) {
   const hourly = useMemo(() => hourlyMeans(D, delta), [D, delta])
   const dark = D.meta.dark[H]
   const plan = useMemo(() => {
-    if (!A || !B) return null
-    const a = D.cellAt(A.lat, A.lng), b = D.cellAt(B.lat, B.lng)
-    if (a < 0 || b < 0) return null
-    const p = planRoutes(D, view.idx, a, b, H)
-    const via = p.via >= 0 ? D.places.safe[p.via] : null
-    return { ...p, coords: { safe: pathCoords(D, p.S.path, A, B, via), short: pathCoords(D, p.Q.path, A, B, null) } }
-  }, [D, view, A, B, H])
-  const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along.has(p.id) })), [D, H, plan])
+    if (!A || !B || !G) return null
+    const p = planStreetRoutes(G, D, view.idx, A, B, H)
+    if (!p) return { fail: true }
+    return { ...p, viaP: p.via >= 0 ? D.places.safe[p.via] : null }
+  }, [G, D, view, A, B, H])
+  const steps = useMemo(() => (plan && !plan.fail ? instructions(G, plan, lang, (p) => placeName(p, lang), plan.viaP) : []), [G, plan, lang])
+  const M = useMemo(() => (plan && !plan.fail ? measure(plan.coords.safe) : null), [plan])
+  const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along?.has(p.id) })), [D, H, plan])
 
   useEffect(() => { document.querySelector('.tabbody')?.scrollTo({ top: 0 }) }, [tab])
   const toast = (m) => { setToast(m); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(''), 2600) }
@@ -62,20 +70,22 @@ function Main({ D, lang, setLang, t, ft }) {
 
   // «Проводи меня»
   const watchRef = useRef(null); watchRef.current = watch
+  const navRef = useRef(null); navRef.current = nav
   useEffect(() => {
     if (!watch?.running) return
-    const id = setInterval(() => setWatch((w) => (w && w.running ? { ...w, left: Math.max(0, w.left - (w.fast ? 60 : 1)) } : w)), 1000)
+    const id = setInterval(() => setWatch((w) => (w && w.running ? { ...w, left: Math.max(0, w.left - (w.rate || (w.fast ? 60 : 1))) } : w)), 1000)
     return () => clearInterval(id)
   }, [watch?.running])
   useEffect(() => { if (watch?.running && watch.left <= 0) { setWatch(null); sendAlert('watch') } }, [watch?.left])
 
   const curPos = () => {
     const w = watchRef.current
-    if (w && plan) { const c = plan.coords.safe, f = 1 - w.left / w.total; const p = c[Math.min(c.length - 1, Math.floor(f * (c.length - 1)))]; return { lat: p[1], lng: p[0] } }
+    if (navRef.current?.pos) return navRef.current.pos
+    if (w && M) return M.at(M.total * (1 - w.left / w.total))
     if (A) return A
     return { lat: 41.3111, lng: 69.2797 }
   }
-  const me = watch ? curPos() : (alerts.length ? alerts[0].pos : null)
+  const me = nav?.pos || (watch ? curPos() : (alerts.length ? alerts[0].pos : null))
   const contactList = contacts.split(',').map((s) => s.trim()).filter(Boolean)
   const nearestOpen = (pos) => {
     let best = null, bd = Infinity
@@ -83,8 +93,8 @@ function Main({ D, lang, setLang, t, ft }) {
     return { p: best, m: bd * 1000 }
   }
   function sendAlert(kind) {
-    const pos = curPos(), n = nearestOpen(pos), now = new Date()
-    const a = { id: Date.now(), kind, pos, near: n, time: `${String(H).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`, to: contactList }
+    const pos = curPos(), n = nearestOpen(pos)
+    const a = { id: Date.now(), kind, pos, near: n, time: tashkentTime(), to: contactList }
     setAlerts((x) => [a, ...x]); setModal({ type: 'sent', alert: a }); setFlyTo({ lat: pos.lat, lng: pos.lng, zoom: 15 })
   }
   const sos = () => setModal({ type: 'count', n: 3 })
@@ -93,12 +103,56 @@ function Main({ D, lang, setLang, t, ft }) {
     const id = setTimeout(() => { if (modal.n > 1) setModal({ type: 'count', n: modal.n - 1 }); else sendAlert('sos') }, 1000)
     return () => clearTimeout(id)
   }, [modal])
-  const startWatch = (minutes = wmin) => { setWatch({ total: minutes * 60, left: minutes * 60, fast, running: true }); toast(fmt(t.watchOn, { c: contactList.join(', ') })) }
+  const startWatch = (minutes = wmin, rate) => { setWatch({ total: minutes * 60, left: minutes * 60, fast, rate, running: true }); toast(fmt(t.watchOn, { c: contactList.join(', ') })) }
+
+  // ---------------------------------------------------------------- Навигация
+  const walkMin = (m) => Math.max(1, Math.round(m / 80)) // 4,8 км/ч
+  const startNav = () => {
+    if (!M) return
+    const begin = (gps) => {
+      setNav({ m: 0, pos: M.at(0), gps, off: 0 })
+      const minutes = Math.ceil((walkMin(M.total) + 5) / 5) * 5
+      startWatch(minutes, gps ? 1 : SIM)
+      toast(gps ? t.navGps : t.navSim)
+      setFlyTo({ ...M.at(0), zoom: 16.5, ease: true })
+    }
+    if (!navigator.geolocation) return begin(false)
+    navigator.geolocation.getCurrentPosition((p) => {
+      const pos = { lat: p.coords.latitude, lng: p.coords.longitude }
+      begin(M.project(pos).off < 300)
+    }, () => begin(false), { enableHighAccuracy: true, timeout: 5000 })
+  }
+  const stopNav = (arrived) => {
+    setNav(null); setWatch(null)
+    toast(arrived ? t.arrivedNav : t.navStopped)
+  }
+  // демо: двигаемся по маршруту; GPS: следим за позицией
+  useEffect(() => {
+    if (!nav || !M) return
+    if (!nav.gps) {
+      const id = setInterval(() => setNav((n) => {
+        if (!n) return n
+        const m = Math.min(M.total, n.m + 1.35 * SIM * 0.5)
+        return { ...n, m, pos: M.at(m) }
+      }), 500)
+      return () => clearInterval(id)
+    }
+    const wid = navigator.geolocation.watchPosition((p) => {
+      const pos = { lat: p.coords.latitude, lng: p.coords.longitude }, pr = M.project(pos)
+      setNav((n) => (n ? { ...n, pos, m: pr.m, off: pr.off } : n))
+    }, () => {}, { enableHighAccuracy: true })
+    return () => navigator.geolocation.clearWatch(wid)
+  }, [nav?.gps, !!nav, M])
+  useEffect(() => { if (nav && M && nav.m >= M.total - 15) stopNav(true) }, [nav?.m])
+  useEffect(() => { if (nav?.pos) setFlyTo({ ...nav.pos, zoom: 16.5, ease: true }) }, [nav?.pos?.lat, nav?.pos?.lng])
+  const reroute = () => { if (nav?.pos) { setA(nav.pos); setNav((n) => ({ ...n, m: 0, off: 0 })) } }
+  const lead = plan?.coords ? D.dkm(plan.coords.safe[0][1], plan.coords.safe[0][0], plan.coords.safe[1][1], plan.coords.safe[1][0]) * 1000 : 0
 
   // Клики по карте
   const HINTS = { pickA: t.pickA, pickB: t.pickB, mark: t.scaryHint }
   const onMapClick = ({ lat, lng }) => {
     setPlaceCard(null)
+    if (nav) return
     if (mode === 'pickA') { setA({ lat, lng }); setMode(B ? 'explore' : 'pickB'); return }
     if (mode === 'pickB') { setB({ lat, lng }); setMode('explore'); if (A) setFlyTo({ bounds: [[Math.min(A.lng, lng), Math.min(A.lat, lat)], [Math.max(A.lng, lng), Math.max(A.lat, lat)]] }); return }
     const i = D.cellAt(lat, lng)
@@ -116,9 +170,9 @@ function Main({ D, lang, setLang, t, ft }) {
       setA(pos); setFlyTo({ ...pos, zoom: 15 }); setMode(B ? 'explore' : 'pickB')
     }, fallback, { enableHighAccuracy: true, timeout: 8000 })
   }
-  const runDemo = (d) => { setA(d.A); setB(d.B); setMode('explore'); setFlyTo({ bounds: [[Math.min(d.A.lng, d.B.lng), Math.min(d.A.lat, d.B.lat)], [Math.max(d.A.lng, d.B.lng), Math.max(d.A.lat, d.B.lat)]] }) }
+  const runDemo = (d) => { setNav(null); setA(d.A); setB(d.B); if (d.night) setH(22); setMode('explore'); setFlyTo({ bounds: [[Math.min(d.A.lng, d.B.lng), Math.min(d.A.lat, d.B.lat)], [Math.max(d.A.lng, d.B.lng), Math.max(d.A.lat, d.B.lat)]] }) }
 
-  const routesForMap = useMemo(() => (plan ? plan.coords : null), [plan])
+  const routesForMap = useMemo(() => (plan?.coords ? (nav ? { safe: plan.coords.safe } : plan.coords) : null), [plan, !!nav])
   const daychip = dark >= 0.85 ? t.night : dark > 0 ? t.dusk : t.day
 
   return (
@@ -139,7 +193,9 @@ function Main({ D, lang, setLang, t, ft }) {
           <span className="hourlabel">{pad(H)}</span>
           <input type="range" min="0" max="23" value={H} onChange={(e) => setH(+e.target.value)} aria-label="hour" />
           <span className={'daychip' + (dark >= 0.85 ? ' night' : '')}>{daychip}</span>
+          {H !== tashkentHour() && <button className="btn mini" onClick={() => setH(tashkentHour())}>{t.nowBtn}</button>}
         </div>
+        <button className="iconbtn help" onClick={() => setOnb(0)} title={t.help} aria-label={t.help}>?</button>
       </header>
 
       <aside className="panel">
@@ -147,8 +203,8 @@ function Main({ D, lang, setLang, t, ft }) {
           {Object.entries(t.tabs).map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}
         </nav>
         <div className="tabbody">
-          {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports }} />}
-          {tab === 'route' && <RouteTab {...{ D, t, lang, plan, A, B, H, setMode, runDemo, locate, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
+          {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports, lang }} />}
+          {tab === 'route' && <RouteTab {...{ D, G, t, lang, plan, steps, A, B, H, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
           {tab === 'police' && <PoliceTab {...{ D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
@@ -157,7 +213,8 @@ function Main({ D, lang, setLang, t, ft }) {
       <div className="mapwrap">
         <MapView D={D} view={view} night={dark >= 0.85} selected={selected} routes={routesForMap} places={places} reports={userReports}
           A={A} B={B} me={me} onMapClick={onMapClick} onPlaceClick={onPlaceClick} flyTo={flyTo} crosshair={mode !== 'explore'} />
-        {HINTS[mode] && <div className="hint">{HINTS[mode]}</div>}
+        {HINTS[mode] && !nav && <div className="hint">{HINTS[mode]}</div>}
+        {nav && M && <NavBar {...{ t, lang, nav, M, steps, lead, watch, contactList, stopNav, reroute, walkMin }} />}
         {placeCard && (
           <div className="placecard">
             <button className="x" onClick={() => setPlaceCard(null)} aria-label={t.close}>×</button>
@@ -176,20 +233,21 @@ function Main({ D, lang, setLang, t, ft }) {
       </div>
 
       {modal && <Modal {...{ modal, setModal, t, lang, contactList, toast, D, H, onToSafe: (a) => { setA(a.pos); setB({ lat: a.near.p.lat, lng: a.near.p.lng }); setModal(null); setTab('route') } }} />}
+      {onb >= 0 && <Onboarding {...{ t, onb, setOnb }} />}
       <div className={'toast' + (toastMsg ? ' on' : '')}>{toastMsg}</div>
     </div>
   )
 }
 
 /* ------------------------------------------------------------------ Карта */
-function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports }) {
+function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports, lang }) {
   const m = D.meta
   return (
     <section>
       <h2>{t.mapTitle}</h2>
       <p className="muted">{t.mapIntro}</p>
       {selected < 0 ? <div className="card soft"><b>{t.pickCell}</b><p className="muted" style={{ margin: '4px 0 0' }}>{t.pickCellHint}</p></div>
-        : <Explain {...{ D, t, ft, view, H, i: selected }} />}
+        : <Explain {...{ D, t, ft, view, H, i: selected, lang }} />}
       <div className="row">
         <button className={'btn' + (mode === 'mark' ? ' on' : '')} onClick={() => setMode(mode === 'mark' ? 'explore' : 'mark')}>
           <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z" fill="none" stroke="currentColor" strokeWidth="2" /></svg>{t.scary}
@@ -207,7 +265,7 @@ function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports }) {
   )
 }
 
-function Explain({ D, t, ft, view, H, i }) {
+function Explain({ D, t, ft, view, H, i, lang }) {
   const hr = D.risk[H], keys = D.meta.features.map((f) => f.key)
   const delta = view.z[i] - hr.logit[i]
   const contrib = keys.map((k, j) => ({ k, v: hr.shap[j][i] + (k === 'reports' ? delta : 0) }))
@@ -217,15 +275,15 @@ function Explain({ D, t, ft, view, H, i }) {
   const raw = {
     light: dark === 0 ? t.lightDay : `${Math.round(hr.light[i] * 100)}% ${t.lit}`,
     people: `≈ ${hr.people[i]} ${t.ppl}`,
-    stop_m: `${D.places.stations[D.cells.stop_idx[i]].name} — ${fmtD(D.cells.stop_m[i])}`,
+    stop_m: `${loc(D.places.stations[D.cells.stop_idx[i]].name, lang)} — ${fmtD(D.cells.stop_m[i])}`,
     reports: `${t.reportsNear}: ${D.cells.reports[i].toFixed(1)}`,
-    safe_m: sp ? `${sp.name} — ${fmtD(hr.safe_m[i])}` : t.none,
+    safe_m: sp ? `${placeName(sp, lang)} — ${fmtD(hr.safe_m[i])}` : t.none,
   }
   const top = contrib.slice().sort((a, b) => b.v - a.v)[0]
   return (
     <div className="card soft">
       <div className="row between"><b>{t.cell} #{i} · {pad(H)}</b><span className="pill" style={{ background: LEVEL_COLORS[lv] }}>{t.levels[lv]}</span></div>
-      <div className="riskbig"><b>{Math.round(v * 100)}</b><span className="muted">/100 {t.riskIndex}<br />{t.cityAvg}: {Math.round(view.avg * 100)} · {t.prob}: {(sigmoid(view.z[i]) * 100).toFixed(2)}%</span></div>
+      <div className="riskbig"><b>{Math.round(v * 100)}</b><span className="muted">/100 {t.riskIndex}<br />{t.cityAvg}: {Math.round(view.avg * 100)}</span></div>
       <h3>{t.contrib}</h3>
       {contrib.map((c) => {
         const w = (Math.abs(c.v) / mx) * 50, pos = c.v > 0
@@ -233,7 +291,7 @@ function Explain({ D, t, ft, view, H, i }) {
           <div className="fbar" key={c.k}>
             <div className="nm">{ft[c.k].name}<small>{raw[c.k]}</small></div>
             <div className="track"><div className="fill" style={pos ? { left: '50%', width: w + '%', background: '#e0503a' } : { right: '50%', width: w + '%', background: '#1f9d63' }} /></div>
-            <div className="v" style={{ color: pos ? '#c0392b' : '#1f9d63' }}>{pos ? '+' : '−'}{Math.abs(c.v).toFixed(2)}</div>
+            <div className="v" title={`SHAP ${c.v.toFixed(2)}`} style={{ color: Math.abs(c.v) < 0.1 ? '#6b6785' : pos ? '#c0392b' : '#1f9d63' }}>{t.effect[c.v < -0.5 ? 0 : c.v < -0.1 ? 1 : c.v <= 0.1 ? 2 : c.v <= 0.5 ? 3 : 4]}</div>
           </div>
         )
       })}
@@ -244,13 +302,16 @@ function Explain({ D, t, ft, view, H, i }) {
 }
 
 /* --------------------------------------------------------------- Маршрут */
-function RouteTab({ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch, locate }) {
-  const f = (p) => (p ? `${p.lat.toFixed(4)}, ${p.lng.toFixed(4)}` : t.notSet)
-  const mins = (km) => Math.round((km / 4.8) * 60)
+function RouteTab({ D, G, t, lang, plan, steps, A, B, H, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch }) {
+  const mins = (m) => Math.max(1, Math.round(m / 80))
+  const eta = (m) => { const d = new Date(Date.now() + mins(m) * 60000); return d.toTimeString().slice(0, 5) }
   let res = null
-  if (plan) {
-    const { S, Q } = plan, dm = mins(S.len) - mins(Q.len), red = Q.avg > 0 ? Math.round((1 - S.avg / Q.avg) * 100) : 0
-    const via = plan.via >= 0 ? D.places.safe[plan.via] : null
+  if (!G && A && B) res = <div className="card soft">{t.streetsLoading}</div>
+  else if (plan?.fail) res = <div className="card soft">{t.noRoute}</div>
+  else if (plan) {
+    const { S, Q } = plan, sm = S.len * 1000 + lead, qm = Q.len * 1000 + lead
+    const dm = mins(sm) - mins(qm), red = Q.avg > 0 ? Math.round((1 - S.avg / Q.avg) * 100) : 0
+    const via = plan.viaP
     res = (
       <>
         <div className="card soft">
@@ -259,14 +320,25 @@ function RouteTab({ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch, loc
           <div className="muted">{t.vsShort}</div>
         </div>
         <div className="cmp">
-          <div className="c safe"><span className="lbl"><span className="sw" style={{ background: '#5b3cc4' }} />{t.safeRoute}</span><b>{mins(S.len)} {t.min}</b>
-            <span className="muted">{S.len.toFixed(1)} {t.km} · {t.avgRisk} {Math.round(S.avg * 100)}<br />{t.maxRisk} {Math.round(S.max * 100)}</span></div>
-          <div className="c"><span className="lbl"><span className="sw dash" />{t.shortRoute}</span><b>{mins(Q.len)} {t.min}</b>
-            <span className="muted">{Q.len.toFixed(1)} {t.km} · {t.avgRisk} {Math.round(Q.avg * 100)}<br />{t.maxRisk} {Math.round(Q.max * 100)}</span></div>
+          <div className="c safe"><span className="lbl"><span className="sw" style={{ background: '#5b3cc4' }} />{t.safeRoute}</span><b>{mins(sm)} {t.min}</b>
+            <span className="muted">{fmtD(sm)} · {t.avgRisk} {Math.round(S.avg * 100)}<br />{t.maxRisk} {Math.round(S.max * 100)}</span></div>
+          <div className="c"><span className="lbl"><span className="sw dash" />{t.shortRoute}</span><b>{mins(qm)} {t.min}</b>
+            <span className="muted">{fmtD(qm)} · {t.avgRisk} {Math.round(Q.avg * 100)}<br />{t.maxRisk} {Math.round(Q.max * 100)}</span></div>
         </div>
         {via && <p><b>{t.via}</b> {placeName(via, lang)} ({via.h24 ? t.open24 : t.open8})</p>}
-        <p className="muted">{fmt(t.alongRoute, { n: plan.along.size })}</p>
-        <button className="btn primary block" onClick={() => startWatch(Math.ceil((mins(S.len) + 5) / 5) * 5)}>{t.startWatch}</button>
+        <button className="btn primary block big" onClick={startNav} disabled={!!nav}>▶ {t.startNav} · {t.arriveAt} {eta(sm)}</button>
+        <button className="btn block" style={{ marginTop: 8 }} onClick={() => startWatch(Math.ceil((mins(sm) + 5) / 5) * 5)}>{t.sharedOnly}</button>
+        <h3>{t.steps}</h3>
+        <ol className="steps">
+          {steps.map((st, k) => (
+            <li key={k} className={st.place ? 'place' : st.arrive ? 'arrive' : ''} onClick={() => st.lat && setFlyTo({ lat: st.lat, lng: st.lng, zoom: 17 })}>
+              <span className="ic">{st.icon}</span>
+              <span className="tx"><b>{st.text}</b>{st.street && <span className="st">{st.street}</span>}</span>
+              {st.len > 0 && <span className="d">{fmtD(st.len)}</span>}
+            </li>
+          ))}
+        </ol>
+        <p className="muted small">{fmt(t.alongRoute, { n: plan.along.size })} · © OpenStreetMap</p>
       </>
     )
   }
@@ -275,12 +347,85 @@ function RouteTab({ D, t, lang, plan, A, B, H, setMode, runDemo, startWatch, loc
       <h2>{t.routeTitle}</h2>
       <p className="muted">{t.routeIntro}</p>
       <div className="card">
-        <div className="row between"><span><b style={{ color: '#0b7a4f' }}>A</b> {t.from}: <span className="muted">{f(A)}</span></span><span className="row"><button className="btn" onClick={locate} title={t.here}>📍</button><button className="btn" onClick={() => setMode('pickA')}>{t.onMap}</button></span></div>
-        <div className="row between" style={{ marginTop: 8 }}><span><b style={{ color: '#d7263d' }}>B</b> {t.to}: <span className="muted">{f(B)}</span></span><button className="btn" onClick={() => setMode('pickB')}>{t.onMap}</button></div>
+        <PlaceSearch {...{ D, G, t, lang, label: 'A', color: '#0b7a4f', value: A, placeholder: t.searchFrom, onPick: (p) => { setA(p); setFlyTo({ ...p, zoom: 15 }) }, onMap: () => setMode('pickA'), locate, onClear: () => setA(null) }} />
+        <PlaceSearch {...{ D, G, t, lang, label: 'B', color: '#d7263d', value: B, placeholder: t.searchTo, onPick: (p) => { setB(p); if (A) setFlyTo({ bounds: [[Math.min(A.lng, p.lng), Math.min(A.lat, p.lat)], [Math.max(A.lng, p.lng), Math.max(A.lat, p.lat)]] }); else setFlyTo({ ...p, zoom: 15 }) }, onMap: () => setMode('pickB'), onClear: () => setB(null) }} />
       </div>
-      <div className="row">{DEMOS.map((d, k) => <button key={k} className="btn" onClick={() => runDemo(d)}>{t.demoRoute}: {d.name[lang]}</button>)}</div>
+      <div className="row">{DEMOS.map((d, k) => <button key={k} className="btn" onClick={() => runDemo(d)}>{t.demoRoute} 22:00: {d.name[lang]}</button>)}</div>
       {res}
     </section>
+  )
+}
+
+function PlaceSearch({ D, G, t, lang, label, color, value, placeholder, onPick, onMap, locate, onClear }) {
+  const [q, setQ] = useState(''), [open, setOpen] = useState(false)
+  const shown = value ? (value.label || `${value.lat.toFixed(4)}, ${value.lng.toFixed(4)}`) : ''
+  const results = useMemo(() => {
+    const s = q.trim().toLowerCase(); if (s.length < 2) return []
+    const out = []
+    for (const st of D.places.stations) { const n = loc(st.name, lang); if (n.toLowerCase().includes(s) || st.name.toLowerCase().includes(s)) out.push({ ic: 'Ⓜ', name: n, sub: t.metro, lat: st.lat, lng: st.lng }) }
+    for (const p of D.places.safe) { const n = placeName(p, lang); if (n.toLowerCase().includes(s)) out.push({ ic: '🛡', name: n, sub: 'Call Umida', lat: p.lat, lng: p.lng }) }
+    if (G) for (let k = 0; k < G.names.length && out.length < 40; k++) { if (G.names[k].toLowerCase().includes(s) && G.namePt[k]) out.push({ ic: '🛣', name: G.names[k], sub: t.street, ...G.namePt[k] }) }
+    return out.slice(0, 7)
+  }, [q, D, G, lang])
+  return (
+    <div className="psearch">
+      <b className="pl" style={{ color }}>{label}</b>
+      <div className="pin-in">
+        <input className="t" value={open ? q : shown} placeholder={placeholder} onFocus={() => { setQ(''); setOpen(true) }} onBlur={() => setTimeout(() => setOpen(false), 150)} onChange={(e) => setQ(e.target.value)} aria-label={placeholder} />
+        {open && (results.length > 0 || locate) && (
+          <div className="sugg">
+            {locate && <button onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); locate() }}><span>📍</span><b>{t.myPlace}</b></button>}
+            {results.map((r, k) => <button key={k} onMouseDown={(e) => e.preventDefault()} onClick={() => { setOpen(false); onPick({ lat: r.lat, lng: r.lng, label: r.name }) }}><span>{r.ic}</span><b>{r.name}</b><small>{r.sub}</small></button>)}
+          </div>
+        )}
+      </div>
+      <button className="btn" onClick={onMap} title={t.onMap}>{t.onMap}</button>
+      {value && <button className="btn x" onClick={onClear} aria-label={t.clear}>×</button>}
+    </div>
+  )
+}
+
+function NavBar({ t, lang, nav, M, steps, lead, watch, contactList, stopNav, reroute, walkMin }) {
+  const m = nav.m - lead
+  let k = steps.findIndex((s) => s.at > m + 5)
+  if (k < 0) k = steps.length - 1
+  const next = steps[k], left = M.total - nav.m
+  const eta = new Date(Date.now() + walkMin(left) * 60000).toTimeString().slice(0, 5)
+  return (
+    <div className="navbar">
+      <div className="navtop">
+        <div className="nic">{next.icon}</div>
+        <div className="ntx">
+          <div className="nd">{next.arrive ? '' : fmt(t.inM, { d: fmtD(Math.max(0, next.at - m)) })}</div>
+          <b>{next.text}</b>{next.street && <div className="ns">{next.street}</div>}
+        </div>
+      </div>
+      {nav.off > 50 && <div className="offr">{t.offRoute} <button className="btn mini" onClick={reroute}>{t.reroute}</button></div>}
+      <div className="navbot">
+        <span><b>{walkMin(left)} {t.eta}</b> · {fmtD(left)} · {t.arriveAt} {eta}</span>
+        <button className="btn mini" onClick={() => stopNav(false)}>{t.navEnd}</button>
+      </div>
+      {watch && <div className="nw">🛡 {fmt(t.navWatch, { c: contactList.join(', ') || '—' })}</div>}
+    </div>
+  )
+}
+
+function Onboarding({ t, onb, setOnb }) {
+  const done = () => { setOnb(-1); try { localStorage.setItem('umida-onb', '1') } catch { /* */ } }
+  const [h, p] = t.onb[onb]
+  return (
+    <div className="modal" onClick={(e) => e.target === e.currentTarget && done()}>
+      <div className="box onb">
+        <div className="dots">{t.onb.map((_, k) => <i key={k} className={k === onb ? 'on' : ''} />)}</div>
+        <div className="big">{['🗺', '🧭', '🛡'][onb]}</div>
+        <h2>{h}</h2>
+        <p>{p}</p>
+        <div className="row between" style={{ marginTop: 14 }}>
+          <button className="btn" onClick={done}>{t.skip}</button>
+          <button className="btn primary" onClick={() => (onb < t.onb.length - 1 ? setOnb(onb + 1) : done())}>{onb < t.onb.length - 1 ? t.next : t.go}</button>
+        </div>
+      </div>
+    </div>
   )
 }
 
@@ -383,7 +528,7 @@ function PoliceTab({ D, t, ft, view, H, hourly, setH, lang, focus }) {
     return out
   }, [D, view, hr])
   const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1)
-  const zoneName = (i) => cap(D.cells.area[i] ? fmt(t.around, { a: D.cells.area[i] }) : fmt(t.near, { s: D.places.stations[D.cells.stop_idx[i]].name }))
+  const zoneName = (i) => cap(D.cells.area[i] ? fmt(t.around, { a: loc(D.cells.area[i], lang) }) : fmt(t.near, { s: loc(D.places.stations[D.cells.stop_idx[i]].name, lang) }))
   let high = 0; for (let i = 0; i < D.N; i++) if (view.idx[i] >= 0.8) high++
   const openN = D.places.safe.filter((p) => isOpen(p, H)).length
   const mx = Math.max(...hourly)
