@@ -4,6 +4,7 @@ import { T, FEATURE_TEXT, placeName, fmt, loc, streetName } from './i18n.js'
 import { loadData, hourView, hourlyMeans, reportDelta, isOpen, levelOf, LEVEL_COLORS } from './model.js'
 import { loadStreets, planStreetRoutes, instructions, measure } from './streets.js'
 import ReportChat from './ReportChat.jsx'
+import { openReport } from './report.js'
 import { SX, HoldButton, FakeCall, HiddenSos, useHiddenSos, recordAudio } from './Safety.jsx'
 
 const pad = (h) => String(h).padStart(2, '0') + ':00'
@@ -261,7 +262,7 @@ function Main({ D, lang, setLang, t, ft }) {
           {tab === 'report' && <ReportChat {...{ D, G, t, lang, nowH: tashkentHour(), chat, setChat, setFlyTo, setMode, mapPick, setMapPick, toast, sos, addReport: (r) => { setUserReports((x) => [...x, r]); setH(r.h) } }} />}
           {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, watch, escortReal: (m) => startWatch(m, 1), startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos: onHiddenSos }} />}
-          {tab === 'police' && <PoliceTab {...{ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
+          {tab === 'police' && <PoliceTab {...{ G, userReports, D, delta, t, ft, view, H, hourly, setH, lang, toast, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
 
@@ -654,7 +655,7 @@ function Modal({ modal, setModal, t, lang, contactList, toast, onToSafe }) {
 }
 
 /* ------------------------------------------------------------- Панель ОВД */
-function PoliceTab({ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus }) {
+function PoliceTab({ G, userReports, D, delta, t, ft, view, H, hourly, setH, lang, toast, focus }) {
   const hr = D.risk[H], keys = D.meta.features.map((f) => f.key)
   const zones = useMemo(() => {
     const order = Array.from({ length: D.N }, (_, i) => i).sort((a, b) => view.z[b] - view.z[a])
@@ -712,7 +713,10 @@ function PoliceTab({ G, userReports, D, t, ft, view, H, hourly, setH, lang, focu
       <h3>{t.hourly}</h3>
       <div className="chart" role="group" aria-label={t.hourly}>{hourly.map((v, h) => <button type="button" key={h} className={h === H ? 'cur' : ''} style={{ height: Math.max(3, (v / mx) * 100) + '%' }} title={`${pad(h)} — ${Math.round(v * 100)}`} aria-label={`${pad(h)} — ${Math.round(v * 100)}`} aria-pressed={h === H} onClick={() => setH(h)} />)}</div>
       <div className="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
-      <div className="row" style={{ marginTop: 14 }}><button className="btn" onClick={csv}>{t.csv}</button></div>
+      <div className="row" style={{ marginTop: 14 }}>
+        <button className="btn primary" onClick={() => { if (!openReport({ D, delta, lang, ft, cats: t.cats, userReports, hourly, zoneName, streetOf: (i) => (G ? streetName(G.streetAt({ lat: D.cells.lat[i], lng: D.cells.lng[i] }), lang) : '') })) toast(t.popupBlocked) }}>📄 {t.reportPdf}</button>
+        <button className="btn" onClick={csv}>{t.csv}</button>
+      </div>
       <p className="priv"><Shield />{t.policePrivacy}</p>
     </section>
   )

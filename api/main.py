@@ -11,13 +11,17 @@ Umida API — заготовка на FastAPI.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import math
+import os
 import time
+from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 DATA = Path(__file__).resolve().parent.parent / "web" / "public" / "data"
@@ -30,7 +34,37 @@ N = len(cells["lat"])
 
 app = FastAPI(title="Umida API", version="0.1.0",
               description="Прогноз риска уличного домогательства по ячейкам 250 м (демо-данные).")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET", "POST"], allow_headers=["*"])
+# CORS: только сайт проекта и локальная разработка (переопределяется UMIDA_ORIGINS через запятую)
+ORIGINS = os.environ.get("UMIDA_ORIGINS", "https://amalkasimov.github.io,http://localhost:5173").split(",")
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
+
+# Лимит запросов: скользящее окно 60 с. IP не хранится — только его солёный хеш и только в памяти на 60 с.
+LIMITS = {"POST": 10, "GET": 120}
+WINDOW = 60.0
+SALT = os.urandom(16)
+_hits: dict[tuple[str, str], deque] = defaultdict(deque)
+
+
+@app.middleware("http")
+async def rate_limit_and_headers(request: Request, call_next):
+    ip = request.client.host if request.client else "?"
+    key = (hashlib.sha256(SALT + ip.encode()).hexdigest()[:16], request.method)
+    now, q = time.monotonic(), _hits[key]
+    while q and now - q[0] > WINDOW:
+        q.popleft()
+    limit = LIMITS.get(request.method, 60)
+    if len(q) >= limit:
+        return JSONResponse({"detail": "Слишком много запросов, попробуйте через минуту"}, status_code=429,
+                            headers={"Retry-After": str(int(WINDOW - (now - q[0])) + 1)})
+    q.append(now)
+    resp = await call_next(request)
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    resp.headers["X-Frame-Options"] = "DENY"
+    resp.headers["Referrer-Policy"] = "no-referrer"
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-RateLimit-Limit"] = str(limit)
+    resp.headers["X-RateLimit-Remaining"] = str(limit - len(q))
+    return resp
 
 # Анонимные отметки хранятся только как координата ячейки и час — без IP, ID устройства и т.п.
 REPORTS: list[dict] = []
