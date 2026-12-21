@@ -5,6 +5,7 @@ import { loadData, hourView, hourlyMeans, reportDelta, isOpen, levelOf, LEVEL_CO
 import { loadStreets, planStreetRoutes, instructions, measure } from './streets.js'
 import ReportChat from './ReportChat.jsx'
 import { openReport } from './report.js'
+import { GX, CheckInCard, CheckInAsk, CI_REPLY, ZoneAlert, Feed, feedItems, applyPartners, loadPartners, hoursText, PartnerEditor, followUrl, parseFollow, FollowMeCard, FollowBanner, followFrac, notify, askNotify } from './Guard.jsx'
 import { SX, HoldButton, FakeCall, HiddenSos, useHiddenSos, recordAudio } from './Safety.jsx'
 
 const pad = (h) => String(h).padStart(2, '0') + ':00'
@@ -34,6 +35,12 @@ export default function App() {
 function Main({ D, lang, setLang, t, ft }) {
   const [H, setH] = useState(tashkentHour)
   const [G, setG] = useState(null)
+  const gx = GX[lang]
+  const [pver, setPver] = useState(() => { applyPartners(D); return 0 })
+  const [pcEdit, setPcEdit] = useState(false)
+  const [ci, setCi] = useState(null)
+  const [zone, setZone] = useState(null)
+  const [fw, setFw] = useState(() => parseFollow(location.hash))
   const [nav, setNav] = useState(null)
   const [onb, setOnb] = useState(() => { try { return localStorage.getItem('umida-onb') ? -1 : 0 } catch { return -1 } })
   useEffect(() => { loadStreets(D).then(setG) }, [D])
@@ -41,6 +48,8 @@ function Main({ D, lang, setLang, t, ft }) {
   useEffect(() => {
     const read = () => {
     const q = new URLSearchParams(location.hash.slice(1)), pt = (v) => { const [lat, lng] = (v || '').split(',').map(Number); return D.cellAt(lat, lng) >= 0 ? { lat, lng } : null }
+    const f = parseFollow(location.hash)
+    if (f && D.cellAt(f.A.lat, f.A.lng) >= 0 && D.cellAt(f.B.lat, f.B.lng) >= 0) { setFw(f); setA(f.A); setB(f.B); setH(f.h); setTab('route'); setOnb(-1); setFlyTo({ bounds: [[Math.min(f.A.lng, f.B.lng), Math.min(f.A.lat, f.B.lat)], [Math.max(f.A.lng, f.B.lng), Math.max(f.A.lat, f.B.lat)]] }); return }
     const a = pt(q.get('a')), b = pt(q.get('b')), h = +q.get('h')
     if (q.has('h') && h >= 0 && h < 24) setH(h)
     if (a && b) { setNav(null); setA(a); setB(b); setTab('route'); setOnb(-1); setFlyTo({ bounds: [[Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)], [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)]] }) }
@@ -83,10 +92,10 @@ function Main({ D, lang, setLang, t, ft }) {
     const p = planStreetRoutes(G, D, pv.idx, A, B, ph)
     if (!p) return { fail: true }
     return { ...p, viaP: p.via >= 0 ? D.places.safe[p.via] : null }
-  }, [G, D, nav ? nav.view : view, A, B, nav ? nav.h : H])
+  }, [G, D, nav ? nav.view : view, A, B, nav ? nav.h : H, pver])
   const steps = useMemo(() => (plan && !plan.fail ? instructions(G, plan, lang, (p) => placeName(p, lang), plan.viaP).map((st) => (st.place || !st.street ? st : { ...st, street: streetName(st.street, lang) })) : []), [G, plan, lang])
   const M = useMemo(() => (plan && !plan.fail ? measure(plan.coords.safe) : null), [plan])
-  const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along?.has(p.id) })), [D, H, plan])
+  const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along?.has(p.id) })), [D, H, plan, pver])
 
   useEffect(() => { document.querySelector('.tabbody')?.scrollTo({ top: 0 }) }, [tab])
   useEffect(() => {
@@ -122,7 +131,9 @@ function Main({ D, lang, setLang, t, ft }) {
     if (A) return A
     return { lat: 41.3111, lng: 69.2797 }
   }
-  const me = nav?.pos || (watch ? curPos() : (alerts.length ? alerts[0].pos : null))
+  const [, fwTick] = useState(0)
+  useEffect(() => { if (!fw) return; const id = setInterval(() => fwTick((n) => n + 1), 2000); return () => clearInterval(id) }, [!!fw])
+  const me = nav?.pos || (watch ? curPos() : (fw && M ? M.at(M.total * followFrac(fw)) : (alerts.length ? alerts[0].pos : null)))
   const contactList = contacts.split(',').map((s) => s.trim()).filter(Boolean)
   const nearestOpen = (pos) => {
     let best = null, bd = Infinity
@@ -149,12 +160,13 @@ function Main({ D, lang, setLang, t, ft }) {
     const id = setTimeout(() => { if (modal.n > 1) setModal({ type: 'count', n: modal.n - 1 }); else sendAlert('sos') }, 1000)
     return () => clearTimeout(id)
   }, [modal])
-  const startWatch = (minutes = wmin, rate) => { setWatch({ total: minutes * 60, left: minutes * 60, fast, rate, running: true }); toast(fmt(t.watchOn, { c: contactList.join(', ') })) }
+  const startWatch = (minutes = wmin, rate) => { setWatch({ total: minutes * 60, left: minutes * 60, fast, rate, running: true, startedAt: Date.now() }); toast(fmt(t.watchOn, { c: contactList.join(', ') })) }
 
   // ---------------------------------------------------------------- Навигация
   const walkMin = (m) => Math.max(1, Math.round(m / 80)) // 4,8 км/ч
   const startNav = () => {
     if (!M) return
+    askNotify()
     const begin = (gps) => {
       setNav({ m: 0, pos: M.at(0), gps, off: 0, h: H, view })
       const minutes = Math.ceil((walkMin(M.total) + 5) / 5) * 5
@@ -191,6 +203,40 @@ function Main({ D, lang, setLang, t, ft }) {
   }, [nav?.gps, !!nav, M])
   useEffect(() => { if (nav && M && nav.m >= M.total - 15) stopNav(true) }, [nav?.m])
   useEffect(() => { if (nav?.pos) setFlyTo({ ...nav.pos, zoom: 16.5, ease: true }) }, [nav?.pos?.lat, nav?.pos?.lng])
+  // Чек-ины «Ты в порядке?»
+  const ciRef = useRef(null); ciRef.current = ci
+  useEffect(() => {
+    if (!ci) return
+    const id = setInterval(() => {
+      const c = ciRef.current, now = Date.now(); if (!c) return
+      if (!c.ask && now >= c.next) { setCi({ ...c, ask: now + CI_REPLY * 1000 }); navigator.vibrate?.([300, 200, 300]); notify(gx.ciAsk, fmt(gx.ciAskSub, { n: CI_REPLY })) }
+      else if (c.ask && now >= c.ask) { setCi({ ...c, ask: null, next: now + c.every * c.unit }); sosRef.current('checkin') }
+    }, 500)
+    return () => clearInterval(id)
+  }, [!!ci])
+  // Предупреждение о зоне высокого риска: точка ≈ 80 м впереди по маршруту и (с GPS) фактическое место,
+  // если человек сошёл с маршрута или идёт своим путём
+  const zoneSeen = useRef(new Set())
+  useEffect(() => {
+    if (!nav || !M) { zoneSeen.current = new Set(); return }
+    const pts = [M.at(Math.min(M.total, nav.m + 80))]
+    if (nav.gps && nav.pos) pts.unshift(nav.pos)
+    const v0 = nav.view || view
+    for (const pt of pts) {
+      const i = D.cellAt(pt.lat, pt.lng)
+      if (i < 0 || zoneSeen.current.has(i)) continue
+      const v = v0.idx[i]
+      if (levelOf(v) < 2) continue // «Высокий» и выше — та же шкала, что в легенде
+      const now = Date.now()
+      if (now - (zoneSeen.current.lastT ?? 0) < 60e3) return // не чаще раза в минуту
+      zoneSeen.current.add(i); zoneSeen.current.lastT = now
+      const n = nearestOpen(pt), st = G?.streetAt ? streetName(G.streetAt(pt), lang) : ''
+      setZone({ i, v: Math.round(v * 100), street: st, safe: n.p, safeM: n.m, pos: pt, here: pt === nav.pos })
+      navigator.vibrate?.([200, 100, 200]); notify(gx.zoneNotif, fmt(gx.zoneText, { v: Math.round(v * 100), st: st ? ` · ${st}` : '' }))
+      return
+    }
+  }, [nav?.m, nav?.pos?.lat, nav?.pos?.lng])
+  useEffect(() => { if (!nav) setZone(null) }, [!!nav])
   const reroute = () => { if (nav?.pos) { setA(nav.pos); setNav((n) => ({ ...n, m: 0, off: 0 })) } }
   const lead = plan?.coords ? D.dkm(plan.coords.safe[0][1], plan.coords.safe[0][0], plan.coords.safe[1][1], plan.coords.safe[1][0]) * 1000 : 0
 
@@ -207,7 +253,7 @@ function Main({ D, lang, setLang, t, ft }) {
     if (i >= 0) { setSelected(i); if (tab !== 'route' && tab !== 'safe') setTab('map'); document.querySelector('.tabbody')?.scrollTo({ top: 0, behavior: 'smooth' }) }
   }
   // в режимах выбора точки тап по месту «Call Umida» работает как тап по карте
-  const onPlaceClick = (id) => { const p = D.places.safe[id]; if (mode !== 'explore' || nav) return onMapClick({ lat: p.lat, lng: p.lng }); setPlaceCard(p) }
+  const onPlaceClick = (id) => { const p = D.places.safe[id]; if (mode !== 'explore' || nav) return onMapClick({ lat: p.lat, lng: p.lng }); setPcEdit(false); setPlaceCard(p) }
   // Геолокация используется только локально, в браузере, для точки A — никуда не отправляется
   const locate = () => {
     const fallback = () => { setA({ lat: 41.3111, lng: 69.2797 }); setMode(B ? 'explore' : 'pickB'); toast(t.geoFallback) }
@@ -258,10 +304,10 @@ function Main({ D, lang, setLang, t, ft }) {
           {Object.entries(t.tabs).map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}
         </nav>
         <div className="tabbody">
-          {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab }} />}
+          {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab, setFlyTo }} />}
           {tab === 'report' && <ReportChat {...{ D, G, t, lang, nowH: tashkentHour(), chat, setChat, setFlyTo, setMode, mapPick, setMapPick, toast, sos, addReport: (r) => { setUserReports((x) => [...x, r]); setH(r.h) } }} />}
           {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, watch, escortReal: (m) => startWatch(m, 1), startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
-          {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos: onHiddenSos }} />}
+          {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos: onHiddenSos, ci, setCi, followCan: !!(A && B && M && (watch || nav)), followGet: () => followUrl(A, B, watch?.startedAt || Date.now(), M ? walkMin(M.total) * 60 : 900, H) }} />}
           {tab === 'police' && <PoliceTab {...{ G, userReports, D, delta, t, ft, view, H, hourly, setH, lang, toast, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
@@ -271,12 +317,16 @@ function Main({ D, lang, setLang, t, ft }) {
           A={A} B={B} me={me} onMapClick={onMapClick} onPlaceClick={onPlaceClick} flyTo={flyTo} crosshair={mode !== 'explore'} />
         {HINTS[mode] && !nav && <div className="hint">{HINTS[mode]}</div>}
         {nav && M && <NavBar {...{ t, lang, nav, M, steps, lead, watch, contactList, stopNav, reroute, walkMin }} />}
+        {zone && <ZoneAlert x={gx} z={zone} fmtD={fmtD} placeName={(p) => placeName(p, lang)} onClose={() => setZone(null)} onGo={() => { const z = zone; setZone(null); stopNav(false); setA({ ...z.pos, label: t.myPlace }); setB({ lat: z.safe.lat, lng: z.safe.lng, label: placeName(z.safe, lang) }); setTab('route') }} />}
+        {fw && !nav && <FollowBanner x={gx} fw={fw} onClose={() => { setFw(null); history.replaceState(null, '', location.pathname) }} />}
         {placeCard && (
           <div className="placecard">
             <button className="x" onClick={() => setPlaceCard(null)} aria-label={t.close}>×</button>
             <b>{placeName(placeCard, lang)}</b>
-            <div>{placeCard.h24 ? t.open24 : t.open8} · <b style={{ color: isOpen(placeCard, H) ? '#1f9d63' : '#d7263d' }}>{isOpen(placeCard, H) ? t.openNow : t.closedNow}</b></div>
+            <div>{hoursText(placeCard, t, gx)} · <b style={{ color: isOpen(placeCard, H) ? '#1f9d63' : '#d7263d' }}>{isOpen(placeCard, H) ? t.openNow : t.closedNow}</b></div>
             <small>{t.placeDesc}</small>
+            {!pcEdit ? <button className="linkbtn small" style={{ display: 'block', marginTop: 6 }} onClick={() => setPcEdit(true)}>🏪 {gx.pcOpen}</button>
+              : <PartnerEditor key={placeCard.id} x={gx} p={placeCard} onSave={(v) => { const o = loadPartners(); o[placeCard.id] = v; try { localStorage.setItem('umida-partners', JSON.stringify(o)) } catch { /* */ } applyPartners(D, o); setPver((n) => n + 1); setPcEdit(false); setPlaceCard({ ...D.places.safe[placeCard.id] }); toast(gx.pcSaved) }} />}
           </div>
         )}
         <div className="legend">
@@ -288,6 +338,7 @@ function Main({ D, lang, setLang, t, ft }) {
         <button className="fab" onClick={sos} aria-label="SOS">SOS</button>
       </div>
 
+      {ci?.ask && <CheckInAsk x={gx} ci={ci} onOk={() => { setCi((c) => ({ ...c, ask: null, next: Date.now() + c.every * c.unit })); toast(fmt(gx.ciOkToast, { m: ci.every })) }} onHelp={() => { setCi((c) => ({ ...c, ask: null, next: Date.now() + c.every * c.unit })); sos() }} />}
       {modal && <Modal {...{ modal, setModal, t, lang, contactList, toast, D, H, onToSafe: (a) => { setA(a.pos); setB({ lat: a.near.p.lat, lng: a.near.p.lng }); setModal(null); setTab('route') } }} />}
       {onb >= 0 && <Onboarding {...{ t, onb, setOnb }} />}
       {pending && (
@@ -296,7 +347,7 @@ function Main({ D, lang, setLang, t, ft }) {
             <h2>{t.catTitle}</h2>
             <p className="muted">{t.catHint}</p>
             <div className="cats">
-              {t.cats.map((c, k) => <button key={k} className="btn" onClick={() => { setUserReports((r) => [...r, { ...pending, h: H, c: k }]); setPending(null); toast(t.scaryDone) }}>{c}</button>)}
+              {t.cats.map((c, k) => <button key={k} className="btn" onClick={() => { setUserReports((r) => [...r, { ...pending, h: H, c: k, ts: Date.now() }]); setPending(null); toast(t.scaryDone) }}>{c}</button>)}
             </div>
             <button className="btn block" style={{ marginTop: 10 }} onClick={() => setPending(null)}>{t.cancel}</button>
             <p className="priv"><Shield />{t.privacy}</p>
@@ -309,8 +360,10 @@ function Main({ D, lang, setLang, t, ft }) {
 }
 
 /* ------------------------------------------------------------------ Карта */
-function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab }) {
-  const m = D.meta
+function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab, setFlyTo }) {
+  const m = D.meta, gx = GX[lang]
+  const center = selected >= 0 ? { lat: D.cells.lat[selected], lng: D.cells.lng[selected] } : { lat: 41.3111, lng: 69.2797 }
+  const feed = useMemo(() => feedItems(D, userReports, center), [D, userReports, selected])
   return (
     <section>
       <h2>{t.mapTitle}</h2>
@@ -324,6 +377,7 @@ function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, se
         </button>
         {userReports.length > 0 && <span className="muted">{fmt(t.myReports, { n: userReports.length })} <button className="linkbtn" onClick={() => setUserReports([])}>{t.clearReports}</button></span>}
       </div>
+      <Feed x={gx} items={feed} cats={t.cats} point={selected >= 0} fmtD={fmtD} onPick={(r) => setFlyTo({ lat: r.lat, lng: r.lng, zoom: 16 })} street={(r) => (G?.streetAt ? streetName(G.streetAt(r), lang) : '')} />
       <p className="priv"><Shield />{t.privacy}</p>
       <details>
         <summary>{t.howTitle}</summary>
@@ -396,7 +450,7 @@ function RouteTab({ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, s
           <div className="c"><span className="lbl"><span className="sw dash" />{t.shortRoute}</span><b>{mins(qm)} {t.min}</b>
             <span className="muted">{fmtD(qm)} · {t.avgRisk} {Math.round(Q.avg * 100)}<br />{t.maxRisk} {Math.round(Q.max * 100)}</span></div>
         </div>
-        {via && <p><b>{t.via}</b> {placeName(via, lang)} ({via.h24 ? t.open24 : t.open8})</p>}
+        {via && <p><b>{t.via}</b> {placeName(via, lang)} ({hoursText(via, t, GX[lang])})</p>}
         <button className="btn primary block big" onClick={startNav} disabled={!!nav}>▶ {t.startNav} · {t.arriveAt} {eta(sm)}</button>
         <div className="row" style={{ marginTop: 8 }}>
           <button className="btn grow" onClick={() => startWatch(Math.ceil((mins(sm) + 5) / 5) * 5)}>{t.sharedOnly}</button>
@@ -560,8 +614,8 @@ function Onboarding({ t, onb, setOnb }) {
 }
 
 /* ------------------------------------------------------- SOS и «Проводи меня» */
-function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos }) {
-  const x = SX[lang]
+function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList, hVoice, setHVoice, hRec, setHRec, onSos, ci, setCi, followCan, followGet }) {
+  const x = SX[lang], gx = GX[lang]
   const mmss = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s % 60)).padStart(2, '0')}`
   return (
     <section>
@@ -595,12 +649,14 @@ function SafeTab({ toNearestSafe, t, lang, contacts, setContacts, watch, setWatc
       </div>
       <button className="btn danger block big" onClick={sos}>{t.sosBig}</button>
       <button className="btn block" style={{ marginTop: 8 }} onClick={toNearestSafe}>🛡 {t.nearestSafe}</button>
+      <FollowMeCard x={gx} can={followCan} getUrl={followGet} toast={toast} />
+      <CheckInCard x={gx} ci={ci} setCi={setCi} fast={fast} />
       <HoldButton x={x} onSos={onSos} toast={toast} />
       <FakeCall x={x} toast={toast} />
       <HiddenSos x={x} voice={hVoice} setVoice={setHVoice} rec={hRec} setRec={setHRec} />
       {alerts.map((a) => (
         <div className="card" key={a.id}>
-          <b>{a.kind === 'watch' ? t.watch : 'SOS'} · {a.time}</b>
+          <b>{a.kind === 'watch' ? t.watch : a.kind === 'checkin' ? GX[lang].ciTitle : 'SOS'} · {a.time}</b>
           <Messages a={a} t={t} lang={lang} />
           {a.rec === 'on' && <p className="small rec">● {x.recOn}</p>}
           {a.rec && a.rec !== 'on' && <div className="small" style={{ marginTop: 6 }}>{x.recDone}<audio controls src={a.rec} style={{ width: '100%', marginTop: 4 }} /></div>}
@@ -616,7 +672,7 @@ function Messages({ a, t, lang }) {
   return a.to.map((c) => (
     <div className="msg" key={c}>
       <div className="from">{fmt(t.tgFor, { c })}</div>
-      {a.kind === 'watch' ? t.msgWatch : t.msgSos}{a.kind === 'hold' ? ` (${SX[lang].holdSent})` : ''}<br />
+      {a.kind === 'watch' ? t.msgWatch : t.msgSos}{a.kind === 'hold' ? ` (${SX[lang].holdSent})` : a.kind === 'checkin' ? ` (${GX[lang].ciMsg})` : ''}<br />
       {t.msgLoc}: <a href={url} target="_blank" rel="noopener noreferrer">{ll}</a><br />
       {t.msgTime}: {a.time}<br />
       {t.msgSafe}: {a.near.p ? `${placeName(a.near.p, lang)} — ${fmtD(a.near.m)}` : t.none}<br />

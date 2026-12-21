@@ -28,7 +28,8 @@ export function toIndex(D, z) {
   return lo / a.length
 }
 
-export const isOpen = (p, h) => p.h24 || (h >= 8 && h < 22)
+// p.closed / p.from / p.to задаёт партнёр в своём кабинете (Guard.jsx → applyPartners)
+export const isOpen = (p, h) => !p.closed && (p.h24 || (h >= (p.from ?? 8) && h < (p.to ?? 22)))
 
 // Поправка логита от новых анонимных отметок (до переобучения модели)
 export function reportDelta(D, userReports) {

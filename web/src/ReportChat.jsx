@@ -118,7 +118,7 @@ export default function ReportChat({ D, G, t, lang, nowH, chat, setChat, addRepo
 
   const confirm = (p) => {
     const h = p.time.now ? nowH : p.time.h
-    addReport({ lat: +p.place.lat.toFixed(4), lng: +p.place.lng.toFixed(4), h, c: p.type.c, src: 'chat' })
+    addReport({ lat: +p.place.lat.toFixed(4), lng: +p.place.lng.toFixed(4), h, c: p.type.c, src: 'chat', ts: Date.now() })
     setFlyTo({ lat: p.place.lat, lng: p.place.lng, zoom: 15 })
     setChat((c) => ({ cur: { ...p, done: true }, msgs: [...c.msgs, { who: 'bot', kind: 'added', h }, { who: 'bot', kind: 'offer', p }] }))
   }

@@ -253,3 +253,12 @@ input.pin { font-size: 24px; letter-spacing: 10px; text-align: center; max-width
 .cbtn span { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); font-size: 13px; white-space: nowrap }
 .cbtn.no { background: #e5484d } .cbtn.yes { background: #30a46c }
 .rec { color: var(--sos); margin-top: 6px }
+
+/* P1: зона риска, «Следи за мной», лента, кабинет партнёра */
+.zonealert, .followbar { position: absolute; left: 12px; right: 12px; top: 12px; z-index: 1200; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: var(--shadow); max-width: 440px; font-size: 14px }
+.zonealert { border: 2px solid var(--sos); top: auto; bottom: 12px; right: 96px; z-index: 1300 }
+.followbar { border: 2px solid #5b3cc4 }
+.feedrow { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid #eee9fb; padding: 7px 0; font: inherit; color: inherit; cursor: pointer }
+.feedrow .tag { flex: none }
+.pced { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee9fb }
+.ciask .count { margin: 6px 0 }
