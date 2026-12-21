@@ -239,10 +239,10 @@ function Main({ D, lang, setLang, t, ft }) {
           {Object.entries(t.tabs).map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}
         </nav>
         <div className="tabbody">
-          {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }} />}
+          {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }} />}
           {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
-          {tab === 'police' && <PoliceTab {...{ userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
+          {tab === 'police' && <PoliceTab {...{ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
       </aside>
 
@@ -289,14 +289,14 @@ function Main({ D, lang, setLang, t, ft }) {
 }
 
 /* ------------------------------------------------------------------ Карта */
-function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }) {
+function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }) {
   const m = D.meta
   return (
     <section>
       <h2>{t.mapTitle}</h2>
       <p className="muted">{t.mapIntro}</p>
       {selected < 0 ? <div className="card soft"><b>{t.pickCell}</b><p className="muted" style={{ margin: '4px 0 0' }}>{t.pickCellHint}</p></div>
-        : <Explain {...{ D, t, ft, view, H, i: selected, lang }} />}
+        : <Explain {...{ D, G, t, ft, view, H, i: selected, lang }} />}
       <div className="row">
         <button className={'btn' + (mode === 'mark' ? ' on' : '')} onClick={() => setMode(mode === 'mark' ? 'explore' : 'mark')}>
           <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z" fill="none" stroke="currentColor" strokeWidth="2" /></svg>{t.scary}
@@ -314,7 +314,7 @@ function MapTab({ D, t, ft, view, H, selected, mode, setMode, userReports, setUs
   )
 }
 
-function Explain({ D, t, ft, view, H, i, lang }) {
+function Explain({ D, G, t, ft, view, H, i, lang }) {
   const hr = D.risk[H], keys = D.meta.features.map((f) => f.key)
   const delta = view.z[i] - hr.logit[i]
   const contrib = keys.map((k, j) => ({ k, v: hr.shap[j][i] + (k === 'reports' ? delta : 0) }))
@@ -331,7 +331,7 @@ function Explain({ D, t, ft, view, H, i, lang }) {
   const top = contrib.slice().sort((a, b) => b.v - a.v)[0]
   return (
     <div className="card soft">
-      <div className="row between"><b>{t.cell} #{i} · {pad(H)}</b><span className="pill" style={{ background: LEVEL_COLORS[lv] }}>{t.levels[lv]}</span></div>
+      <div className="row between"><b>{G?.streetAt ? (streetName(G.streetAt({ lat: D.cells.lat[i], lng: D.cells.lng[i] }), lang) || `${t.cell} #${i}`) : `${t.cell} #${i}`} · {pad(H)}</b><span className="pill" style={{ background: LEVEL_COLORS[lv] }}>{t.levels[lv]}</span></div>
       <div className="riskbig"><b>{Math.round(v * 100)}</b><span className="muted">/100 {t.riskIndex}<br />{t.cityAvg}: {Math.round(view.avg * 100)}</span></div>
       <h3>{t.contrib}</h3>
       {contrib.map((c) => {
@@ -588,7 +588,7 @@ function Modal({ modal, setModal, t, lang, contactList, toast, onToSafe }) {
 }
 
 /* ------------------------------------------------------------- Панель ОВД */
-function PoliceTab({ userReports, D, t, ft, view, H, hourly, setH, lang, focus }) {
+function PoliceTab({ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus }) {
   const hr = D.risk[H], keys = D.meta.features.map((f) => f.key)
   const zones = useMemo(() => {
     const order = Array.from({ length: D.N }, (_, i) => i).sort((a, b) => view.z[b] - view.z[a])
@@ -608,8 +608,8 @@ function PoliceTab({ userReports, D, t, ft, view, H, hourly, setH, lang, focus }
   const openN = D.places.safe.filter((p) => isOpen(p, H)).length
   const mx = Math.max(...hourly)
   const csv = () => {
-    const rows = [['#', lang === 'ru' ? 'час' : 'soat', 'lat', 'lng', lang === 'ru' ? 'индекс_риска' : 'xavf_indeksi', lang === 'ru' ? 'главный_фактор' : 'asosiy_omil', lang === 'ru' ? 'мера' : 'chora']]
-    zones.forEach((z, k) => rows.push([k + 1, pad(H), D.cells.lat[z.i], D.cells.lng[z.i], Math.round(z.v * 100), ft[z.contrib[0].k].name, ft[z.contrib[0].k].action]))
+    const rows = [['#', lang === 'ru' ? 'час' : 'soat', 'lat', 'lng', lang === 'ru' ? 'индекс_риска' : 'xavf_indeksi', lang === 'ru' ? 'главный_фактор' : 'asosiy_omil', lang === 'ru' ? 'мера' : 'chora', lang === 'ru' ? 'улица' : "ko'cha"]]
+    zones.forEach((z, k) => rows.push([k + 1, pad(H), D.cells.lat[z.i], D.cells.lng[z.i], Math.round(z.v * 100), ft[z.contrib[0].k].name, ft[z.contrib[0].k].action, G ? streetName(G.streetAt({ lat: D.cells.lat[z.i], lng: D.cells.lng[z.i] }), lang) : '']))
     const blob = new Blob(['\ufeff' + rows.map((r) => r.map((x) => `"${x}"`).join(',')).join('\n')], { type: 'text/csv' })
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `umida_patrol_${String(H).padStart(2, '0')}00.csv`; a.click()
   }
@@ -629,7 +629,7 @@ function PoliceTab({ userReports, D, t, ft, view, H, hourly, setH, lang, focus }
           <div className="zone" key={z.i} onClick={() => focus(z.i)}>
             <div className="n" style={{ background: LEVEL_COLORS[levelOf(z.v)] }}>{k + 1}</div>
             <div>
-              <div className="zt">{zoneName(z.i)}</div>
+              <div className="zt">{zoneName(z.i)}{G && (() => { const st = G.streetAt({ lat: D.cells.lat[z.i], lng: D.cells.lng[z.i] }); return st ? <span className="zs"> · {streetName(st, lang)}</span> : null })()}</div>
               <div className="zs">{t.mainFactor}: {z.contrib.slice(0, 2).map((c) => ft[c.k].name.toLowerCase()).join(', ')}</div>
               <div className="tags">{acts.map((c) => <span key={c.k} className={'tag ' + c.k}>{t.tags[c.k]}</span>)}<span className="zs">{ft[acts[0].k].action}</span></div>
             </div>

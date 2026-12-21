@@ -39,6 +39,22 @@ export async function loadStreets(D) {
   G.placeNode = D.places.safe.map((p) => G.nearest(p))
   // точка для поиска по названию улицы — середина самого длинного отрезка
   const best = new Float32Array(s.names.length)
+  // название ближайшей улицы с именем (для подписей ячеек и зон)
+  G.streetAt = (p) => {
+    const n = G.nearest(p); if (n < 0) return ''
+    let best = '', bl = 0
+    for (let k = G.off[n]; k < G.off[n + 1]; k++) { const e = G.adj[k]; if (s.name[e] >= 0 && s.len[e] > bl) { bl = s.len[e]; best = s.names[s.name[e]] } }
+    if (best) return best
+    // соседи второго порядка
+    for (let k = G.off[n]; k < G.off[n + 1]; k++) { const e = G.adj[k], j = s.u[e] === n ? s.v[e] : s.u[e]; for (let q = G.off[j]; q < G.off[j + 1]; q++) { const f = G.adj[q]; if (s.name[f] >= 0 && s.len[f] > bl) { bl = s.len[f]; best = s.names[s.name[f]] } } }
+    if (best) return best
+    // иначе — ближайший узел с именованной улицей в этой и соседних ячейках
+    const c0 = D.cellAt(p.lat, p.lng), cols = D.meta.cols; let bd = Infinity
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) for (const i of bucket.get(c0 + dr * cols + dc) || []) {
+      for (let k = G.off[i]; k < G.off[i + 1]; k++) { const e = G.adj[k]; if (s.name[e] < 0) continue; const d = D.dkm(p.lat, p.lng, lat[i], lng[i]); if (d < bd) { bd = d; best = s.names[s.name[e]] } }
+    }
+    return best
+  }
   G.namePt = new Array(s.names.length)
   for (let e = 0; e < NE; e++) {
     const k = s.name[e]; if (k < 0 || s.len[e] <= best[k]) continue
