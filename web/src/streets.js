@@ -67,7 +67,7 @@ const W_RISK = 7 // во сколько раз «опасный» метр до�
 
 export function edgeRisk(G, idx) {
   const r = new Float32Array(G.NE)
-  for (let e = 0; e < G.NE; e++) { const cs = G.cells[e]; let s = 0; for (const c of cs) s += idx[c]; r[e] = s / cs.length }
+  for (let e = 0; e < G.NE; e++) { const cs = G.cells[e]; let s = 0, n = 0; for (const c of cs) if (c >= 0) { s += idx[c]; n++ } r[e] = n ? s / n : 0.5 } // -1 — отрезок у границы сетки
   return r
 }
 

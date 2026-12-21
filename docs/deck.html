@@ -12,7 +12,7 @@ h1 { font-size: 68px; line-height: 1.08; margin: 0 0 28px; letter-spacing: -1.5p
 h2 { font-size: 34px; margin: 0 0 12px }
 p, li { font-size: 30px; line-height: 1.45; color: #3a3656 }
 ul { margin: 0; padding-left: 34px } li { margin: 0 0 14px }
-.foot { position: absolute; left: 110px; right: 110px; bottom: 34px; display: flex; justify-content: space-between; font-size: 20px; color: #8a86a3 }
+.foot { position: absolute; left: 110px; right: 110px; bottom: 34px; display: flex; justify-content: space-between; font-size: 20px; color: #656180 }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start }
 .g37 { display: grid; grid-template-columns: 0.9fr 1.25fr; gap: 56px; align-items: start }
 .shot { width: 100%; border-radius: 18px; box-shadow: 0 20px 50px rgba(40, 20, 100, .18); border: 1px solid #e6e2f3 }
@@ -26,11 +26,11 @@ ul { margin: 0; padding-left: 34px } li { margin: 0 0 14px }
 table { border-collapse: collapse; width: 100%; font-size: 25px }
 th, td { border-bottom: 1px solid #e6e2f3; padding: 16px 14px; text-align: left; vertical-align: top }
 th { color: #5b3cc4; font-size: 22px; text-transform: uppercase; letter-spacing: .04em }
-td.y { color: #1f9d63; font-weight: 700 } td.n { color: #b4b0c8 }
+td.y { color: #157a4b; font-weight: 700 } td.n { color: #6b6785 }
 tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
 .title { background: linear-gradient(135deg, #2f1d86, #5b3cc4 55%, #7e5cf0); color: #fff }
 .title h1 { font-size: 110px; color: #fff; margin-bottom: 20px } .title p { color: #e9e4ff; font-size: 38px; max-width: 1300px }
-.title .foot { color: #cfc6ff }
+.title .foot { color: #fff }
 .logo { width: 120px; height: 120px; border-radius: 32px; background: rgba(255,255,255,.15); display: grid; place-items: center; margin-bottom: 40px }
 .pill { display: inline-block; background: rgba(255,255,255,.16); border-radius: 14px; padding: 12px 22px; font-size: 28px; font-weight: 600; margin: 40px 16px 0 0 }
 .flow { display: flex; gap: 18px; align-items: stretch; margin-top: 40px }
@@ -40,7 +40,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
 .arch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; margin-top: 10px }
 .arch .bx { border: 2px solid #d8d1f4; border-radius: 18px; padding: 22px 24px; font-size: 23px; line-height: 1.4; color: #3a3656 }
 .arch .bx b { display: block; font-size: 26px; color: #1b1830; margin-bottom: 6px }
-.note { font-size: 22px; color: #8a86a3; margin-top: 18px }
+.note { font-size: 22px; color: #5d5978; margin-top: 18px }
 .money td:last-child, .money th:last-child { text-align: right; white-space: nowrap }
 </style></head><body>
 
@@ -62,7 +62,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
     <ul>
       <li>Государственный SOS — только при наличии охранного ордера; «Мой инспектор» не даёт прогноза и маршрута.</li>
       <li>SOS у мобильных операторов платный: 80–100 тыс. сум.</li>
-      <li>300+ безопасных мест ПРООН «Call Umida» есть только списком — без карты и маршрута.</li>
+      <li>300+ безопасных мест ПРООН «Call Umida» без навигации и маршрута через них.</li>
       <li>Патрули, фонари и камеры распределяются без прогноза.</li>
       <li>С октября 2026 — штраф 10–15 БРВ или арест до 10 суток; ПП-410 от 01.12.2026 о цифровизации охранных услуг. Инструмента профилактики не хватает.</li>
     </ul>
@@ -96,7 +96,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
         <li>Факторы: освещённость, поток людей, остановки и метро, отметки граждан, расстояние до безопасного места.</li>
         <li>SHAP: вклад каждого фактора → конкретная мера.</li>
       </ul>
-      <p class="note">На этапе MVP данные об инцидентах синтетические; реальные — на пилоте с ОВД.</p>
+      <p class="note">В MVP все данные синтетические (инциденты, освещённость, поток людей); 0,88 — проверка модели на них. Реальные данные — на пилоте с ОВД.</p>
     </div>
     <img class="shot" src="explain.png">
   </div>
@@ -109,8 +109,9 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
   <div class="g37">
     <div>
       <h1 style="font-size:58px">+7 минут пути — риск ниже на 59%</h1>
+      <p class="note">Демо-маршрут Ойбек → Хамид Олимжон, 22:00, синтетические данные.</p>
       <ul>
-        <li>Граф реальных улиц и тротуаров OpenStreetMap: 56 тыс. перекрёстков.</li>
+        <li>Граф реальных улиц и тротуаров OpenStreetMap: 56 тыс. узлов, ≈ 40 тыс. перекрёстков.</li>
         <li>A* с весом риска, путь через открытое место «Call Umida».</li>
         <li>Сравнение с кратчайшим маршрутом.</li>
         <li>Пошаговая навигация с голосом; можно открыть в Яндекс Картах или Google Maps.</li>
@@ -165,7 +166,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
     <tr><th>Решение</th><th>SOS</th><th>Сопровождение</th><th>Прогноз риска по часам</th><th>Маршрут через безопасные места</th><th>Аналитика для ОВД</th><th>Бесплатно</th></tr>
     <tr><td>Гос. приложение SOS</td><td class="y">только с ордером</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">да</td></tr>
     <tr><td>SOS мобильных операторов</td><td class="y">да</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">80–100 тыс. сум</td></tr>
-    <tr><td>«Call Umida» (ПРООН)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">только список мест</td><td class="n">—</td><td class="y">да</td></tr>
+    <tr><td>«Call Umida» (ПРООН)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">да</td></tr>
     <tr><td>bSafe, SafeUP, Noonlight, Citizen</td><td class="y">да</td><td class="y">да</td><td class="n">—</td><td class="n">—</td><td class="n">частично</td><td class="n">частично</td></tr>
     <tr class="us"><td>Umida</td><td>да</td><td>да</td><td>да, 250 м × час + SHAP</td><td>да</td><td>да</td><td>да</td></tr>
   </table>
@@ -175,7 +176,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
 
 <!-- 9 -->
 <section class="s">
-  <div class="k">Архитектура и информационная безопасность</div>
+  <div class="k">Архитектура пилота и информационная безопасность</div>
   <h1 style="font-size:56px">Данные — анонимные, хранение — в Узбекистане</h1>
   <div class="arch">
     <div class="bx"><b>Клиент</b>React + MapLibre, PWA: телефон, браузер, офлайн-режим. RU / UZ.</div>
@@ -186,6 +187,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
     <div class="bx"><b>Панель ОВД</b>Ролевой доступ, журнал аудита.</div>
   </div>
   <ul style="margin-top:34px">
+    <li><b>Уже в MVP:</b> клиент, LightGBM + SHAP, маршрутизация. <b>В пилоте:</b> сервер, база, Telegram, роли и журнал аудита.</li>
     <li>Без распознавания лиц — с камер только число людей. Отметки без имени, телефона и ID устройства.</li>
     <li>Закон «О персональных данных» (ЗРУ-547), хранение на серверах в Узбекистане, TLS и шифрование БД.</li>
   </ul>
@@ -201,7 +203,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
       <ul>
         <li>Сайт: <b>amalkasimov.github.io/umida</b></li>
         <li>Код: <b>github.com/AmalKasimov/umida</b></li>
-        <li>Все функции проверены автотестами (31 сценарий, компьютер и телефон).</li>
+        <li>Разбор сообщений ИИ-чата покрыт автотестами, они запускаются перед каждой публикацией.</li>
         <li>Для пилота нужны: один район Ташкента, профилактическая служба ОВД, хокимият и сеть «Call Umida» ПРООН.</li>
         <li>Модель переносится на любой город: нужны только открытые геоданные.</li>
       </ul>
@@ -246,7 +248,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
 
 <!-- 12 -->
 <section class="s">
-  <div class="k">Следующий шаг к финалу</div>
+  <div class="k">Сделано к финалу</div>
   <h1 style="font-size:58px">ИИ-чат для сообщений: «просто расскажи, что случилось»</h1>
   <div class="flow">
     <div class="st"><b>1. Человек пишет</b>обычными словами, на узбекском или русском: «вчера вечером у остановки за мной шёл мужчина»</div>
@@ -271,7 +273,7 @@ tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
   </div>
   <ul style="margin-top:40px">
     <li>Победители нескольких хакатонов, в том числе President AI Awards.</li>
-    <li>За хакатон — работающий MVP: модель LightGBM + SHAP, маршрут по 56 тыс. перекрёстков Ташкента, навигация, SOS, панель ОВД, RU/UZ, офлайн.</li>
+    <li>За хакатон — работающий MVP: модель LightGBM + SHAP, маршрут по реальным улицам Ташкента, навигация, SOS, панель ОВД, RU/UZ, офлайн.</li>
     <li>Код открыт для жюри: github.com/AmalKasimov/umida · © Команда Vortex, 2026.</li>
   </ul>
   <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>

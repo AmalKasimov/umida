@@ -13,23 +13,23 @@ const TX = {
     examples: ['Вчера вечером у метро Ойбек за мной шёл мужчина', 'На Бродвее темно, фонари не горят', 'В 10 вечера на улице Шота Руставели пьяная компания приставала'],
     ph: 'Что случилось? Где и когда?',
     send: 'Отправить', newChat: 'Новое сообщение',
-    understood: 'Вот что я поняла:', place: 'Место', time: 'Время', type: 'Что случилось',
+    understood: 'Вот что удалось понять:', place: 'Место', time: 'Время', type: 'Что случилось',
     now: 'сейчас', today: 'сегодня', yesterday: 'вчера', before: 'позавчера', approx: 'около',
     assumedNow: 'Время не указано — считаю, что только что. Если было раньше, напишите, например «вчера в 22:00».',
-    unclear: 'Не совсем понял. Опишите, что случилось, где и когда — например: «вчера около 22:00 у метро Чорсу ко мне приставал мужчина».',
+    unclear: 'Не удалось понять сообщение. Опишите, что случилось, где и когда — например: «вчера около 22:00 у метро Чорсу ко мне приставал мужчина».',
     askPlace: 'Где это было? Напишите улицу, станцию метро или ориентир — или укажите точку на карте.',
     askType: 'Что именно произошло? Выберите или напишите своими словами.',
     pickMap: '📍 Указать на карте', here: '🎯 Я сейчас там',
     confirm: 'Добавить анонимную отметку', fix: 'Исправить', showMap: 'Показать на карте',
-    added: 'Отметка добавлена. Прогноз риска для этого места на {h} обновлён — его увидят ОВД и хокимият в своей панели.',
+    added: 'Отметка добавлена, прогноз для этого места на {h} обновлён — он виден и в «Панели ОВД». В MVP отметка хранится только на этом устройстве; в пилоте её увидят ОВД и хокимият.',
     offer: 'Подготовить обращение в {svc}? Отправите его вы сами — Umida ничего не отправляет без вас.',
     yes: 'Да, подготовить', no: 'Нет, спасибо', noThanks: 'Хорошо. Если передумаете — нажмите «Подготовить обращение» выше.',
     svc: { police: 'органы внутренних дел (участковый инспектор профилактики)', hokim: 'хокимият района (освещение и благоустройство)' },
     appealTitle: 'Черновик обращения — проверьте и при желании дополните',
-    copy: 'Скопировать', copied: 'Текст обращения скопирован', shareBtn: 'Поделиться', call: 'Позвонить 102',
+    copy: 'Скопировать', copied: 'Текст обращения скопирован', copyFail: 'Не удалось скопировать — выделите текст вручную', shareBtn: 'Поделиться', call: 'Позвонить 102',
     urgent: 'Если вам угрожает опасность прямо сейчас — нажмите SOS или звоните 102. Отметку и обращение можно сделать потом.',
     sos: 'SOS', mapHint: 'Нажмите на карте, где это произошло',
-    types: { attack: 'нападение', rob: 'кража / грабёж', follow: 'преследование', harass: 'приставания, домогательства', expose: 'непристойное поведение', group: 'опасная группа людей', dark: 'темно, нет освещения', empty: 'безлюдное место' },
+    types: { attack: 'нападение, насилие', rob: 'кража / грабёж', follow: 'преследование', harass: 'приставания, домогательства', expose: 'непристойное поведение', group: 'опасная группа людей', dark: 'темно, нет освещения', empty: 'безлюдное место' },
     hereName: 'ваше местоположение', mapPoint: 'точка на карте', near: 'у',
     geoFail: 'Не удалось определить местоположение — укажите точку на карте',
     appeal: (a) => `Обращение\n\n${a.date} около ${a.time} ${a.where} произошёл случай: ${a.what}.\n\nОписание: «${a.text}»\n\nПрошу ${a.ask}.\n\nКонтакт для обратной связи (по желанию): ____________\n\nМесто отмечено анонимно в Umida (≈ ${a.lat}, ${a.lng}).`,
@@ -51,15 +51,15 @@ const TX = {
     askType: "Aynan nima bo'ldi? Tanlang yoki o'z so'zlaringiz bilan yozing.",
     pickMap: '📍 Xaritada ko\'rsatish', here: '🎯 Hozir o\'sha yerdaman',
     confirm: "Anonim belgi qo'shish", fix: 'Tuzatish', showMap: "Xaritada ko'rsatish",
-    added: "Belgi qo'shildi. Bu joy uchun {h} dagi xavf prognozi yangilandi — uni IIO va hokimiyat o'z panelida ko'radi.",
+    added: "Belgi qo'shildi. Bu joy uchun {h} dagi xavf prognozi yangilandi — u «IIO paneli»da ham ko'rinadi. MVPda belgi faqat shu qurilmada saqlanadi; pilotda uni IIO va hokimiyat ko'radi.",
     offer: "Murojaat tayyorlaymi? Qabul qiluvchi: {svc}. Uni o'zingiz yuborasiz — Umida sizsiz hech narsa yubormaydi.",
     yes: 'Ha, tayyorlang', no: "Yo'q, rahmat", noThanks: "Yaxshi. Fikringiz o'zgarsa — yuqoridagi «Murojaat tayyorlash» tugmasini bosing.",
     svc: { police: 'ichki ishlar organlari (profilaktika inspektori)', hokim: 'tuman hokimiyati (yoritish va obodonlashtirish)' },
     appealTitle: "Murojaat qoralamasi — tekshiring va xohlasangiz to'ldiring",
-    copy: 'Nusxalash', copied: 'Murojaat matni nusxalandi', shareBtn: 'Ulashish', call: "102 ga qo'ng'iroq",
+    copy: 'Nusxalash', copied: 'Murojaat matni nusxalandi', copyFail: "Nusxalab bo'lmadi — matnni qo'lda belgilang", shareBtn: 'Ulashish', call: "102 ga qo'ng'iroq",
     urgent: "Agar hozir xavf tug'ilgan bo'lsa — SOS tugmasini bosing yoki 102 ga qo'ng'iroq qiling. Belgi va murojaatni keyin qilish mumkin.",
     sos: 'SOS', mapHint: "Xaritada hodisa joyini bosing",
-    types: { attack: 'hujum', rob: "o'g'irlik / talonchilik", follow: "ta'qib qilish", harass: 'shilqimlik, bezovta qilish', expose: 'odobsiz xatti-harakat', group: 'xavfli guruh', dark: "qorong'i, yoritilmagan", empty: 'odamsiz joy' },
+    types: { attack: "hujum, zo'ravonlik", rob: "o'g'irlik / talonchilik", follow: "ta'qib qilish", harass: 'shilqimlik, bezovta qilish', expose: 'odobsiz xatti-harakat', group: 'xavfli guruh', dark: "qorong'i, yoritilmagan", empty: 'odamsiz joy' },
     hereName: 'sizning joylashuvingiz', mapPoint: 'xaritadagi nuqta', near: '',
     geoFail: "Joylashuvni aniqlab bo'lmadi — xaritada nuqtani ko'rsating",
     appeal: (a) => `Murojaat\n\n${a.date} soat ${a.time} atrofida ${a.where} hodisa yuz berdi: ${a.what}.\n\nTavsif: «${a.text}»\n\nIltimos, ${a.ask}.\n\nAloqa uchun (ixtiyoriy): ____________\n\nJoy Umida'da anonim belgilangan (≈ ${a.lat}, ${a.lng}).`,
@@ -77,7 +77,7 @@ export default function ReportChat({ D, G, t, lang, nowH, chat, setChat, addRepo
 
   const push = (...m) => setChat((c) => ({ ...c, msgs: [...c.msgs, ...m] }))
   const placeLabel = (p) => (p.kind === 'here' ? x.hereName : p.kind === 'map' ? x.mapPoint : p.kind === 'street' ? streetName(p.label, lang) : p.kind === 'metro' ? `${t.metro} ${loc(p.label, lang)}` : loc(p.label, lang))
-  const timeLabel = (tm) => tm.now ? x.now : `${tm.day === -1 ? x.yesterday : tm.day === -2 ? x.before : x.today}, ${tm.approx ? x.approx + ' ' : ''}${pad(tm.h, tm.mm)}`
+  const timeLabel = (tm) => tm.now ? x.now : `${tm.day === -1 ? x.yesterday : tm.day === -2 ? x.before : tm.day < -2 ? incidentDate(tm.day) : x.today}, ${tm.approx ? x.approx + ' ' : ''}${pad(tm.h, tm.mm)}`
 
   // после каждого шага решаем, что спросить дальше
   const next = (p) => {
@@ -94,10 +94,11 @@ export default function ReportChat({ D, G, t, lang, nowH, chat, setChat, addRepo
   const send = (s) => {
     const v = (s ?? text).trim(); if (!v) return
     setText('')
-    const p = parseMessage(v, { D, G, nowH }, cur || {})
-    if (cur?.urgentShown) p.urgentShown = true
+    const open = cur && !cur.done ? cur : null // отметка уже добавлена → это новое происшествие
+    const p = parseMessage(v, { D, G, nowH }, open || {})
+    if (open?.urgentShown) p.urgentShown = true
     // первое сообщение без места, времени и типа (например «asdf» или «привет») — честно говорим, что не поняли
-    if (!cur && !p.place && !p.types.length && !p.time.given && !p.urgent) {
+    if (!open && !p.place && !p.types.length && !p.time.given && !p.urgent) {
       setChat((c) => ({ ...c, msgs: [...c.msgs, { who: 'me', text: v }, { who: 'bot', kind: 'unclear' }] }))
       return
     }
@@ -214,7 +215,7 @@ function Msg({ m, x, t, placeLabel, timeLabel, setFlyTo, setMode, useHere, pickT
 
 function Appeal({ m, x, toast }) {
   const [body, setBody] = useState(m.body)
-  const copy = async () => { try { await navigator.clipboard.writeText(body); toast(x.copied) } catch { toast(x.copied) } }
+  const copy = async () => { try { await navigator.clipboard.writeText(body); toast(x.copied) } catch { toast(x.copyFail) } }
   const share = () => navigator.share?.({ text: body }).catch(() => {})
   return (
     <div className="bubble bot appeal">

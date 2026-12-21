@@ -4,7 +4,7 @@ export const sigmoid = (z) => 1 / (1 + Math.exp(-z))
 export async function loadData() {
   const base = import.meta.env.BASE_URL
   const [meta, cells, risk, places] = await Promise.all(
-    ['meta', 'cells', 'risk', 'places'].map((n) => fetch(`${base}data/${n}.json`).then((r) => r.json())),
+    ['meta', 'cells', 'risk', 'places'].map((n) => fetch(`${base}data/${n}.json`).then((r) => { if (!r.ok) throw new Error(`${n}: ${r.status}`); return r.json() })),
   )
   const N = cells.lat.length
   // Индекс риска 0..1 = процентиль лог-шанса среди всех ячеек и часов

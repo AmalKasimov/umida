@@ -7,9 +7,10 @@ import '@fontsource/inter/800.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
+import Crash from './Crash.jsx'
 import './styles.css'
 
-createRoot(document.getElementById('root')).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')).render(<StrictMode><Crash><App /></Crash></StrictMode>)
 
 // Офлайн-режим: кэш приложения и данных (только в собранной версии)
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

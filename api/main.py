@@ -20,6 +20,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
@@ -41,6 +42,14 @@ app = FastAPI(title="Umida API", version="0.1.0", docs_url="/docs" if _docs else
 ORIGINS = os.environ.get("UMIDA_ORIGINS", "https://amalkasimov.github.io,http://localhost:5173").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
+
+@app.exception_handler(RequestValidationError)
+async def invalid_input(_: Request, exc: RequestValidationError):
+    """422 без эха присланных значений: NaN и ∞ нельзя записать в JSON, стандартный ответ падал с ошибкой 500."""
+    return JSONResponse({"detail": [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]},
+                        status_code=422)
+
+
 # Лимит запросов: скользящее окно 60 с. IP не хранится — только его солёный хеш и только в памяти на 60 с.
 # За прокси (nginx/Cloudflare) запускать: uvicorn api.main:app --proxy-headers --forwarded-allow-ips=<IP прокси>,
 # тогда request.client.host — настоящий адрес клиента, а не прокси.
@@ -48,16 +57,19 @@ LIMITS = {"POST": 10, "GET": 120}
 WINDOW = 60.0
 SALT = os.urandom(16)
 _hits: dict[tuple[str, str], deque] = defaultdict(deque)
+_last_sweep = 0.0
 
 
 @app.middleware("http")
 async def rate_limit_and_headers(request: Request, call_next):
+    global _last_sweep
     ip = request.client.host if request.client else "?"
     key = (hashlib.sha256(SALT + ip.encode()).hexdigest()[:16], request.method)
     now, q = time.monotonic(), _hits[key]
     while q and now - q[0] > WINDOW:
         q.popleft()
-    if len(_hits) > 50_000:  # чистка пустых окон, чтобы память не росла от смены адресов
+    if now - _last_sweep > WINDOW:  # раз в минуту удаляем хеши адресов, от которых давно нет запросов
+        _last_sweep = now
         for k in [k for k, v in _hits.items() if not v or now - v[-1] > WINDOW]:
             del _hits[k]
         q = _hits[key]

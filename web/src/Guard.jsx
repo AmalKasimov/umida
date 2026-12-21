@@ -158,7 +158,7 @@ export function Feed({ x, items, cats, onPick, street, fmtD, point }) {
 
 /* ------------------------------------------------- Кабинет партнёра «Call Umida» */
 export const tkDay = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10)
-export function loadPartners() { try { return JSON.parse(localStorage.getItem('umida-partners') || '{}') } catch { return {} } }
+export function loadPartners() { try { return JSON.parse(localStorage.getItem('umida-partners')) || {} } catch { return {} } }
 export function applyPartners(D, o = loadPartners()) {
   for (const p of D.places.safe) {
     const v = o[p.id]

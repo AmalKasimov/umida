@@ -20,8 +20,8 @@ export const SX = {
     hiddenVoice: 'Голосом: «Umida, yordam» или «Умида, помоги»', voiceCloud: 'Распознавание речи выполняет браузер: в Chrome звук с микрофона, пока режим включён, обрабатывают серверы Google. Включайте только когда нужно.',
     voiceNo: 'Этот браузер не поддерживает распознавание речи',
     voiceOn: 'Слушаю кодовую фразу', recTitle: 'Записывать звук 30 с после SOS',
-    recIntro: 'Запись остаётся на телефоне как доказательство. В пилоте — зашифрованная копия на сервер.',
-    recOn: 'Идёт запись звука…', recDone: 'Аудиозапись (30 с)', recNo: 'Нет доступа к микрофону — запись не сделана',
+    recIntro: 'Запись никуда не отправляется и доступна, пока открыта страница, — скачайте её, чтобы сохранить. В пилоте — зашифрованная копия на сервер.',
+    recOn: 'Идёт запись звука…', recDone: 'Аудиозапись (30 с)', recSave: 'Скачать запись', recNo: 'Нет доступа к микрофону — запись не сделана',
     hiddenSent: 'Тихий SOS (демо) — сигнал записан во вкладке «Защита»', holdSent: 'кнопку отпустили, PIN не введён',
   },
   uz: {
@@ -40,8 +40,8 @@ export const SX = {
     hiddenVoice: "Ovoz bilan: «Umida, yordam»", voiceCloud: "Nutqni brauzer taniydi: Chromeda rejim yoqilgan vaqtda mikrofon ovozi Google serverlarida qayta ishlanadi. Faqat kerak bo'lganda yoqing.",
     voiceNo: "Bu brauzer nutqni tanimaydi",
     voiceOn: 'Kod iborani tinglayapman', recTitle: "SOSdan keyin 30 s ovoz yozish",
-    recIntro: "Yozuv telefonda dalil sifatida qoladi. Pilotda — shifrlangan nusxa serverga.",
-    recOn: 'Ovoz yozilmoqda…', recDone: 'Audio yozuv (30 s)', recNo: "Mikrofonga ruxsat yo'q — yozilmadi",
+    recIntro: "Yozuv hech qayerga yuborilmaydi va sahifa ochiq turguncha saqlanadi — uni yuklab oling. Pilotda — shifrlangan nusxa serverga.",
+    recOn: 'Ovoz yozilmoqda…', recDone: 'Audio yozuv (30 s)', recSave: 'Yozuvni yuklab olish', recNo: "Mikrofonga ruxsat yo'q — yozilmadi",
     hiddenSent: "Yashirin SOS (demo) — signal «Himoya» bo'limida", holdSent: "tugma qo'yib yuborildi, PIN kiritilmadi",
   },
 }
@@ -109,7 +109,7 @@ export function HoldButton({ x, onSos, toast }) {
           <div className="count">{left}</div>
           <p className="center"><b>{f(x.holdLeft, { n: left })}</b></p>
           <label className="f" htmlFor="pincheck">{x.holdPin}</label>
-          <input ref={inp} className="t pin" id="pincheck" inputMode="numeric" type="password" maxLength={4} value={typed} onChange={(e) => check(e.target.value.replace(/\D/g, ''))} autoComplete="off" />
+          <input ref={inp} className="t pincode" id="pincheck" inputMode="numeric" type="password" maxLength={4} value={typed} onChange={(e) => check(e.target.value.replace(/\D/g, ''))} autoComplete="off" />
         </div>
       )}
     </div>
@@ -194,7 +194,7 @@ function ring(shared) {
 
 /* -------------------------------------------------------------- Скрытый SOS */
 const SR = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition)
-const PHRASE = /(umida|умида|умид)\W*(yordam|ёрдам|йордам|помоги|помогите|help)/i
+const PHRASE = /(umida|умида|умид)[\s,.!?—-]*(yordam|ёрдам|йордам|помоги|помогите|help)/i
 
 export function useHiddenSos(onSos, voiceOn, lang) {
   const presses = useRef([])
@@ -216,11 +216,12 @@ export function useHiddenSos(onSos, voiceOn, lang) {
     const start = () => {
       rec = new SR(); rec.lang = lang === 'uz' ? 'uz-UZ' : 'ru-RU'; rec.continuous = true; rec.interimResults = true
       rec.onresult = (ev) => {
-        const txt = Array.from(ev.results).map((r) => r[0].transcript).join(' ')
+        if (matched || stopped) return // после stop() браузер присылает ещё один, итоговый результат
+        const txt = Array.from(ev.results).slice(ev.resultIndex).map((r) => r[0].transcript).join(' ')
         if (PHRASE.test(txt)) { matched = true; rec.stop(); onSos('hidden') }
       }
       rec.onerror = (e) => { if (['not-allowed', 'service-not-allowed', 'audio-capture'].includes(e.error)) stopped = true }
-      rec.onend = () => { if (!stopped) setTimeout(() => { matched = false; try { start() } catch { /* */ } }, matched ? 3000 : 300) }
+      rec.onend = () => { if (!stopped) setTimeout(() => { if (stopped) return; matched = false; try { start() } catch { /* */ } }, matched ? 3000 : 300) }
       try { rec.start() } catch { /* */ }
     }
     start()
