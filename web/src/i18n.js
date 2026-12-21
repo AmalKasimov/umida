@@ -19,6 +19,7 @@ export const T = {
     privacy: 'Отметки анонимны: имя, телефон и ID устройства не сохраняются. Распознавание лиц не используется — с камер берётся только число людей.',
     howTitle: 'Как работает модель?',
     how1: 'Обучение: синтетический набор {rows} строк (ячейка × час × день), LightGBM, {trees} деревьев, ROC-AUC = {auc} на отложенной выборке.',
+    how0: 'Откуда данные: улицы — настоящие (OpenStreetMap). Освещённость, поток людей, инциденты и места «Call Umida» в MVP смоделированы и не описывают реальные улицы. В пилоте: ночные снимки VIIRS, данные о фонарях, счётчики людей, отметки жителей.',
     how2: 'Объяснение: SHAP TreeExplainer — для каждой ячейки и часа видно, сколько добавил каждый фактор.',
     how3: 'Новые отметки граждан учитываются сразу (локальная поправка), полное переобучение — по расписанию.',
     lightDay: 'днём — естественный свет', lit: 'освещено', ppl: 'чел/ч',
@@ -54,7 +55,7 @@ export const T = {
     policeTitle: 'Панель ОВД и хокимията',
     policeIntro: 'Топ-10 зон риска на выбранный час и мера по главному фактору SHAP. Час меняется ползунком сверху.',
     kAvg: 'средний индекс риска', kHigh: 'км² зон высокого риска', kOpen: 'мест «Call Umida» открыто',
-    top10: 'Топ-10 зон риска', mainFactor: 'Главные факторы',
+    top10: 'Топ-10 зон риска', topN: 'Зоны риска: {n}', topNote: 'В этот час заметно опасных зон меньше десяти, поэтому список короче. Больше всего их ночью.', mainFactor: 'Главные факторы',
     hourly: 'Средний риск по городу по часам',
     csv: 'Скачать план патрулей (CSV)',
     hourLabel: 'Час прогноза', reportPdf: 'Отчёт для хокимията (PDF)', popupBlocked: 'Браузер заблокировал окно отчёта — разрешите всплывающие окна',
@@ -87,6 +88,7 @@ export const T = {
     privacy: "Belgilar anonim: ism, telefon va qurilma identifikatori saqlanmaydi. Yuzni tanish ishlatilmaydi — kameralardan faqat odamlar soni olinadi.",
     howTitle: 'Model qanday ishlaydi?',
     how1: "O'qitish: {rows} qatorli sintetik to'plam (katak × soat × kun), LightGBM, {trees} ta daraxt, ajratilgan to'plamda ROC-AUC = {auc}.",
+    how0: "Ma'lumotlar manbai: ko'chalar — haqiqiy (OpenStreetMap). Yoritilganlik, odamlar oqimi, hodisalar va «Call Umida» joylari MVPda modellashtirilgan va haqiqiy ko'chalarni tasvirlamaydi. Pilotda: VIIRS tungi suratlari, chiroqlar haqidagi ma'lumotlar, odamlar hisoblagichlari, aholi belgilari.",
     how2: "Tushuntirish: SHAP TreeExplainer — har bir katak va soat uchun har bir omil qancha hissa qo'shgani ko'rinadi.",
     how3: "Yangi fuqaro belgilari darhol hisobga olinadi (lokal tuzatish), to'liq qayta o'qitish — jadval bo'yicha.",
     lightDay: 'kunduzi — tabiiy yorug\'lik', lit: 'yoritilgan', ppl: 'kishi/soat',
@@ -122,7 +124,7 @@ export const T = {
     policeTitle: 'IIO va hokimiyat paneli',
     policeIntro: "Tanlangan soat uchun top-10 xavfli hudud va asosiy SHAP omili bo'yicha chora. Soat yuqoridagi slayder bilan o'zgaradi.",
     kAvg: "o'rtacha xavf indeksi", kHigh: 'km² yuqori xavfli hudud', kOpen: '«Call Umida» joyi ochiq',
-    top10: 'Top-10 xavfli hudud', mainFactor: 'Asosiy omillar',
+    top10: 'Top-10 xavfli hudud', topN: 'Xavfli hududlar: {n}', topNote: "Bu soatda sezilarli xavfli hududlar o'ntadan kam, shuning uchun ro'yxat qisqaroq. Ular tunda ko'proq.", mainFactor: 'Asosiy omillar',
     hourly: "Shahar bo'yicha o'rtacha xavf, soatlar kesimida",
     csv: 'Patrul rejasini yuklab olish (CSV)',
     hourLabel: 'Bashorat soati', reportPdf: 'Hokimiyat uchun hisobot (PDF)', popupBlocked: 'Brauzer hisobot oynasini blokladi — qalqib chiquvchi oynalarga ruxsat bering',
@@ -239,14 +241,32 @@ const UZ_DICT = [
   [/промзона/giu, 'Sanoat zonasi'], [/парк Бобура/giu, "Bobur bog'i"], [/японский сад/giu, "Yapon bog'i"],
   [/гаражный массив/giu, 'Garaj massivi'], [/набережная Анхора/giu, 'Anhor sohili'], [/экопарк/giu, 'Ekopark'],
   [/миллий бог/giu, "Milliy bog'"], [/мустакиллик/giu, 'Mustaqillik'], [/буюк ипак йули/giu, "Buyuk Ipak Yo'li"],
-  [/гафур гулом/giu, "G'afur G'ulom"], [/мирзо[ -]улугбек/giu, "Mirzo Ulug'bek"], [/ходжент(?:ская|ский)?/giu, "Xo'jand"],
+  [/гафур гулом/giu, "G'afur G'ulom"], [/мирзо[ -]улугбека?/giu, "Mirzo Ulug'bek"], [/ходжент(?:ская|ский)?/giu, "Xo'jand"],
   [/каракамыш/giu, 'Qoraqamish'], [/чиланзар/giu, 'Chilonzor'], [/юнусабад/giu, 'Yunusobod'], [/яккасарай/giu, 'Yakkasaroy'],
   [/шайхантахур/giu, 'Shayxontohur'], [/алмазар/giu, 'Olmazor'], [/яшнабад/giu, 'Yashnobod'], [/чорсу/giu, 'Chorsu'],
   [/малая кольцевая дорога/giu, "Kichik halqa yo'li"], [/большая кольцевая дорога/giu, "Katta halqa yo'li"],
   [/шарафа рашидова/giu, 'Sharof Rashidov'], [/амира темура/giu, 'Amir Temur'], [/дублёр/giu, 'dubler'], [/(?<![\p{L}])йули(?![\p{L}])/giu, "yo'li"],
+  // улицы и имена, где простая транслитерация даёт русский падеж или искажает узбекское написание
+  [/(?<!\p{L})(?:амира т[еи]мура)(?!\p{L})/giu, "Amir Temur"], [/(?<!\p{L})(?:абдулл[аы] кадыри|абдулла кодирий)(?!\p{L})/giu, "Abdulla Qodiriy"], [/(?<!\p{L})(?:ахмада дониша)(?!\p{L})/giu, "Ahmad Donish"],
+  [/(?<!\p{L})(?:чапаната)(?!\p{L})/giu, "Cho'ponota"], [/(?<!\p{L})(?:кукча)(?!\p{L})/giu, "Ko'kcha"], [/(?<!\p{L})(?:самарканд)(?!\p{L})/giu, "Samarqand"],
+  [/(?<!\p{L})(?:дарваза)(?!\p{L})/giu, "Darvoza"], [/(?<!\p{L})(?:бабура)(?!\p{L})/giu, "Bobur"], [/(?<!\p{L})(?:махзуна)(?!\p{L})/giu, "Mahzuna"],
+  [/(?<!\p{L})(?:тараса шевченко)(?!\p{L})/giu, "Taras Shevchenko"], [/(?<!\p{L})(?:ислама каримова)(?!\p{L})/giu, "Islom Karimov"], [/(?<!\p{L})(?:мирабадская|мирабад)(?!\p{L})/giu, "Mirobod"],
+  [/(?<!\p{L})(?:абу сулеймана банокатий)(?!\p{L})/giu, "Abu Sulaymon Banokatiy"], [/(?<!\p{L})(?:садыка азимова)(?!\p{L})/giu, "Sodiq Azimov"], [/(?<!\p{L})(?:мухтара ашрафи)(?!\p{L})/giu, "Muxtor Ashrafiy"],
+  [/(?<!\p{L})(?:фергана)(?!\p{L})/giu, "Farg'ona"], [/(?<!\p{L})(?:мирз[оа] галиба)(?!\p{L})/giu, "Mirzo G'olib"], [/(?<!\p{L})(?:мухаммада юсуфа)(?!\p{L})/giu, "Muhammad Yusuf"],
+  [/(?<!\p{L})(?:абдуллы каххара)(?!\p{L})/giu, "Abdulla Qahhor"], [/(?<!\p{L})(?:абая)(?!\p{L})/giu, "Abay"], [/(?<!\p{L})(?:шаахмеда шамахмудова)(?!\p{L})/giu, "Shoahmad Shomahmudov"],
+  [/(?<!\p{L})(?:алишера? навои)(?!\p{L})/giu, "Alisher Navoiy"], [/(?<!\p{L})(?:навои)(?!\p{L})/giu, "Navoiy"], [/(?<!\p{L})(?:баховуддина накшбанди)(?!\p{L})/giu, "Bahouddin Naqshband"],
+  [/(?<!\p{L})(?:неъмата)(?!\p{L})/giu, "Ne'mat"], [/(?<!\p{L})(?:юсуфа хос ходжиба)(?!\p{L})/giu, "Yusuf Xos Hojib"], [/(?<!\p{L})(?:рахмата файзи)(?!\p{L})/giu, "Rahmat Fayziy"],
+  [/(?<!\p{L})(?:акмаля пулата)(?!\p{L})/giu, "Akmal Po'lat"], [/(?<!\p{L})(?:кары ниязова)(?!\p{L})/giu, "Qori Niyoziy"], [/(?<!\p{L})(?:улугбека)(?!\p{L})/giu, "Ulug'bek"],
+  [/(?<!\p{L})(?:фурката?)(?!\p{L})/giu, "Furqat"], [/(?<!\p{L})(?:ташкентская кольцевая автомобильная дорога)(?!\p{L})/giu, "Toshkent halqa avtomobil yo'li"], [/(?<!\p{L})(?:обводная)(?!\p{L})/giu, "aylanma"],
+  [/(?<!\p{L})(?:аллея парадов)(?!\p{L})/giu, "Paradlar xiyoboni"], [/(?<!\p{L})(?:акдарья)(?!\p{L})/giu, "Oqdaryo"], [/(?<!\p{L})(?:актепа)(?!\p{L})/giu, "Oqtepa"],
+  [/(?<!\p{L})(?:алтынтепа)(?!\p{L})/giu, "Oltintepa"], [/(?<!\p{L})(?:кызыл)(?!\p{L})/giu, "Qizil"], [/(?<!\p{L})(?:туркестанская)(?!\p{L})/giu, "Turkiston"],
+  [/(?<!\p{L})(?:бухара)(?!\p{L})/giu, "Buxoro"], [/(?<!\p{L})(?:локомотивная)(?!\p{L})/giu, "Lokomotiv"], [/(?<!\p{L})(?:муккарам тургунбаевой)(?!\p{L})/giu, "Mukarrama Turg'unboyeva"],
+  [/(?<!\p{L})(?:сарыкульская)(?!\p{L})/giu, "Sariko'l"], [/(?<!\p{L})(?:аккурганская)(?!\p{L})/giu, "Oqqo'rg'on"], [/(?<!\p{L})(?:галаба)(?!\p{L})/giu, "G'alaba"],
+  [/(?<!\p{L})(?:богкуча)(?!\p{L})/giu, "Bog'ko'cha"], [/(?<!\p{L})(?:ташкуча)(?!\p{L})/giu, "Toshko'cha"], [/(?<!\p{L})(?:усмана насыра)(?!\p{L})/giu, "Usmon Nosir"],
+  [/(?<!\p{L})(?:абубакира шоший)(?!\p{L})/giu, "Abubakir Shoshiy"], [/(?<!\p{L})(?:гейдара алиева)(?!\p{L})/giu, "Haydar Aliyev"],
 ]
 const UZ_TYPE = { улица: "ko'chasi", проспект: "shoh ko'chasi", переулок: "tor ko'chasi", проезд: "o'tish yo'li", тупик: "berk ko'chasi", площадь: 'maydoni', сквер: 'xiyoboni', массив: 'massivi', набережная: 'sohili' }
-const TYPE_RE = /(?:(\d+)-(?:й|я|е|ый|ий|ая|ой)\s+)?(?<![\p{L}])(улица|проспект|переулок|проезд|тупик|площадь|сквер|массив|набережная)(?![\p{L}])/iu
+const TYPE_RE = /(?:(\d+)-(?:й|я|е|ый|ий|ая|ой)?\s*)?(?<![\p{L}])(улица|проспект|переулок|проезд|тупик|площадь|сквер|массив|набережная)(?![\p{L}])/iu
 // «Уткира Хашимова» → «Уткир Хашимов»: имя и фамилия в родительном падеже
 const nomin = (name) => {
   const w = name.split(/\s+/).filter(Boolean)
@@ -257,6 +277,7 @@ const nomin = (name) => {
 export const uzName = (s) => {
   let x = String(s || '').replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim()
   for (const [re, r] of UZ_DICT) x = x.replace(re, r)
+  x = x.replace(/^(\d+)-(?:я|й|ая|ий)\s+(.+?)\s+(улица|проезд|тупик|переулок)$/iu, '$2 $1-й $3') // «2-я Паркентская улица»
   const types = []
   let m
   while ((m = x.match(TYPE_RE))) { types.push(`${m[1] ? m[1] + '-' : ''}${UZ_TYPE[m[2].toLowerCase()]}`); x = x.slice(0, m.index) + ' ' + x.slice(m.index + m[0].length) }

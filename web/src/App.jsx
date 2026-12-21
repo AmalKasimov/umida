@@ -24,6 +24,8 @@ const SIM = 30 // во сколько раз ускорена демо-нави�
 const DEMOS = [
   { night: true, name: { ru: 'Ойбек → Хамид Олимжон', uz: 'Oybek → Hamid Olimjon' }, A: { lat: 41.29681, lng: 69.28021 }, B: { lat: 41.31702, lng: 69.29217 } },
   { night: true, name: { ru: 'Анхор → сквер Амира Темура', uz: 'Anhor → Amir Temur xiyoboni' }, A: { lat: 41.3185, lng: 69.251 }, B: { lat: 41.3111, lng: 69.2797 } },
+  // дом в зоне высокого риска: на подходе срабатывает предупреждение
+  { night: true, name: { ru: 'Алишер Навои → дом, ул. Фурката (с предупреждением)', uz: "Alisher Navoiy → uy, Furqat ko'chasi (ogohlantirish bilan)" }, A: { lat: 41.3115, lng: 69.2584 }, B: { lat: 41.30804, lng: 69.24134 } },
 ]
 
 function readLang() { try { return localStorage.getItem('umida-lang') === 'uz' ? 'uz' : 'ru' } catch { return 'ru' } }
@@ -322,7 +324,7 @@ function Main({ D, lang, setLang, t, ft }) {
     if (!navigator.geolocation) return fb()
     navigator.geolocation.getCurrentPosition((p) => { const pos = { lat: p.coords.latitude, lng: p.coords.longitude }; D.cellAt(pos.lat, pos.lng) < 0 ? fb() : go(pos) }, fb, { enableHighAccuracy: true, timeout: 5000 })
   }
-  const runDemo = (d) => { const [na, nb] = d.name[lang].split(' → '); setNav(null); setA({ ...d.A, label: na }); setB({ ...d.B, label: nb }); if (d.night) setH(22); setMode('explore'); setFlyTo({ bounds: [[Math.min(d.A.lng, d.B.lng), Math.min(d.A.lat, d.B.lat)], [Math.max(d.A.lng, d.B.lng), Math.max(d.A.lat, d.B.lat)]] }) }
+  const runDemo = (d) => { const [na, nb] = d.name[lang].replace(/ \(.*\)$/, '').split(' → '); setNav(null); setA({ ...d.A, label: na }); setB({ ...d.B, label: nb }); if (d.night) setH(22); setMode('explore'); setFlyTo({ bounds: [[Math.min(d.A.lng, d.B.lng), Math.min(d.A.lat, d.B.lat)], [Math.max(d.A.lng, d.B.lng), Math.max(d.A.lat, d.B.lat)]] }) }
 
   const routesForMap = useMemo(() => (plan?.coords ? (nav ? { safe: plan.coords.safe } : plan.coords) : null), [plan, !!nav])
   const daychip = dark >= 0.85 ? t.night : dark > 0 ? t.dusk : t.day
@@ -432,6 +434,7 @@ function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, se
       <p className="priv"><Shield />{t.privacy}</p>
       <details>
         <summary>{t.howTitle}</summary>
+        <p>{t.how0}</p>
         <p>{fmt(t.how1, { rows: m.n_rows.toLocaleString('ru-RU'), trees: m.n_trees, auc: m.auc })}</p>
         <p>{t.how2}</p>
         <p>{t.how3}</p>
@@ -814,7 +817,8 @@ function PoliceTab({ G, userReports, D, delta, t, ft, view, H, hourly, setH, lan
         <div className="kpi"><b>{(high * 0.0625).toFixed(1)}</b><span>{t.kHigh}</span></div>
         <div className="kpi"><b>{openN}/{D.places.safe.length}</b><span>{t.kOpen}</span></div>
       </div>
-      <h3>{t.top10} · {pad(H)}</h3>
+      <h3>{zones.length >= 10 ? t.top10 : fmt(t.topN, { n: zones.length })} · {pad(H)}</h3>
+      {zones.length < 10 && <p className="muted small">{t.topNote}</p>}
       {zones.map((z, k) => {
         const acts = z.contrib.filter((c, j) => j === 0 || c.v > 0.3).slice(0, 2)
         return (

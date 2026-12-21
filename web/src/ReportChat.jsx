@@ -27,6 +27,7 @@ const TX = {
     svc: { police: 'органы внутренних дел (участковый инспектор профилактики)', hokim: 'хокимият района (освещение и благоустройство)' },
     appealTitle: 'Черновик обращения — проверьте и при желании дополните',
     copy: 'Скопировать', copied: 'Текст обращения скопирован', copyFail: 'Не удалось скопировать — выделите текст вручную', shareBtn: 'Поделиться', call: 'Позвонить 102',
+    care: 'Нам очень жаль, что это произошло. Вы в этом не виноваты.',
     urgent: 'Если вам угрожает опасность прямо сейчас — нажмите SOS или звоните 102. Отметку и обращение можно сделать потом.',
     sos: 'SOS', mapHint: 'Нажмите на карте, где это произошло',
     types: { attack: 'нападение, насилие', rob: 'кража / грабёж', follow: 'преследование', harass: 'приставания, домогательства', expose: 'непристойное поведение', group: 'опасная группа людей', dark: 'темно, нет освещения', empty: 'безлюдное место' },
@@ -57,6 +58,7 @@ const TX = {
     svc: { police: 'ichki ishlar organlari (profilaktika inspektori)', hokim: 'tuman hokimiyati (yoritish va obodonlashtirish)' },
     appealTitle: "Murojaat qoralamasi — tekshiring va xohlasangiz to'ldiring",
     copy: 'Nusxalash', copied: 'Murojaat matni nusxalandi', copyFail: "Nusxalab bo'lmadi — matnni qo'lda belgilang", shareBtn: 'Ulashish', call: "102 ga qo'ng'iroq",
+    care: "Bu sodir bo'lganidan juda afsusdamiz. Bunda sizning aybingiz yo'q.",
     urgent: "Agar hozir xavf tug'ilgan bo'lsa — SOS tugmasini bosing yoki 102 ga qo'ng'iroq qiling. Belgi va murojaatni keyin qilish mumkin.",
     sos: 'SOS', mapHint: "Xaritada hodisa joyini bosing",
     types: { attack: "hujum, zo'ravonlik", rob: "o'g'irlik / talonchilik", follow: "ta'qib qilish", harass: 'shilqimlik, bezovta qilish', expose: 'odobsiz xatti-harakat', group: 'xavfli guruh', dark: "qorong'i, yoritilmagan", empty: 'odamsiz joy' },
@@ -84,7 +86,7 @@ export default function ReportChat({ D, G, t, lang, nowH, chat, setChat, addRepo
     const out = []
     // точку с карты подписываем ближайшей улицей
     if (p.place?.kind === 'map' && G?.streetAt) { const s = G.streetAt(p.place); if (s) p = { ...p, place: { ...p.place, kind: 'street', label: s } } }
-    if (p.urgent && !p.urgentShown) { out.push({ who: 'bot', kind: 'urgent' }); p.urgentShown = true }
+    if (p.urgent && !p.urgentShown) { out.push({ who: 'bot', kind: 'urgent', care: p.types.some((q) => q.id === 'attack') }); p.urgentShown = true }
     if (!p.place || p.place.kind === 'here') out.push({ who: 'bot', kind: 'askPlace', here: p.place?.kind === 'here' })
     else if (!p.type) out.push({ who: 'bot', kind: 'askType' })
     else out.push({ who: 'bot', kind: 'summary', p: { ...p } })
@@ -170,6 +172,7 @@ function Msg({ m, x, t, placeLabel, timeLabel, setFlyTo, setMode, useHere, pickT
   if (m.who === 'me') return <div className="bubble mine">{m.text}</div>
   if (m.kind === 'urgent') return (
     <div className="bubble bot urgent">
+      {m.care && <p><b>{x.care}</b></p>}
       <p>{x.urgent}</p>
       <div className="row"><button className="btn danger" onClick={sos}>{x.sos}</button><a className="btn" href="tel:102">{x.call}</a></div>
     </div>
