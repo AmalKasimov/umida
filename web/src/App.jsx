@@ -331,7 +331,7 @@ function Explain({ D, G, t, ft, view, H, i, lang }) {
   const top = contrib.slice().sort((a, b) => b.v - a.v)[0]
   return (
     <div className="card soft">
-      <div className="row between"><b>{G?.streetAt ? (streetName(G.streetAt({ lat: D.cells.lat[i], lng: D.cells.lng[i] }), lang) || `${t.cell} #${i}`) : `${t.cell} #${i}`} · {pad(H)}</b><span className="pill" style={{ background: LEVEL_COLORS[lv] }}>{t.levels[lv]}</span></div>
+      <div className="row between"><b>{(G?.streetAt && streetName(G.streetAt({ lat: D.cells.lat[i], lng: D.cells.lng[i] }), lang)) || (D.cells.area[i] ? loc(D.cells.area[i], lang) : fmt(t.near, { s: loc(D.places.stations[D.cells.stop_idx[i]].name, lang) })).replace(/^./, (c) => c.toUpperCase())} · {pad(H)}</b><span className="pill" style={{ background: LEVEL_COLORS[lv] }}>{t.levels[lv]}</span></div>
       <div className="riskbig"><b>{Math.round(v * 100)}</b><span className="muted">/100 {t.riskIndex}<br />{t.cityAvg}: {Math.round(view.avg * 100)}</span></div>
       <h3>{t.contrib}</h3>
       {contrib.map((c) => {
