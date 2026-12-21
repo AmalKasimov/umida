@@ -33,7 +33,7 @@ const OVERLAY = `
 ;(async () => {
   const b = await chromium.launch()
   const ctx = await b.newContext({ viewport: { width: W, height: H }, recordVideo: { dir: VDIR, size: { width: W, height: H } } })
-  await ctx.addInitScript(() => { try { localStorage.setItem('umida-lang', 'ru') } catch {} })
+  await ctx.addInitScript(() => { try { localStorage.setItem('umida-lang', 'ru'); localStorage.setItem('umida-onb', '1') } catch {} })
   const p = await ctx.newPage()
   const t0 = Date.now()
   await p.goto(URL)
@@ -97,27 +97,27 @@ const OVERLAY = `
     await cap(S.route.cap)
     await clickEl(btn('Маршрут'))
     await clickEl(btn('Ойбек'))
-    await sleep(1600)
-    await cursorTo(260, 760)
+    await sleep(2200)
+    await cursorTo(260, 700)
+    await p.locator('.tabbody').evaluate((e) => e.scrollTo({ top: 330, behavior: 'smooth' }))
   }, 900)
 
-  // 6. «Проводи меня»
-  await seg('watch', async () => {
-    await cap(S.watch.cap)
-    await clickEl(p.locator('nav.tabs button', { hasText: 'Защита' }))
-    await p.locator('#wmin').selectOption('5')
-    await clickEl(btn('Запустить'))
+  // 6. Навигация + «Проводи меня»
+  await seg('nav', async () => {
+    await cap(S.nav.cap)
+    await p.locator('.tabbody').evaluate((e) => e.scrollTo({ top: 0, behavior: 'smooth' }))
+    await sleep(300)
+    await clickEl(btn(/Начать навигацию/))
   }, 1200)
 
   // 7. Панель ОВД
   await seg('police', async () => {
     await cap(S.police.cap)
-    await p.waitForSelector('.modal', { timeout: 8000 }).catch(() => {})
-    await sleep(400)
-    const close = btn('Закрыть'); if (await close.count()) await clickEl(close)
+    const end = p.locator('.navbar').getByRole('button', { name: 'Завершить' }); if (await end.count()) await clickEl(end)
     await clickEl(p.locator('nav.tabs button', { hasText: 'Панель ОВД' }))
-    await sleep(600)
-    await clickEl(p.locator('.zone').first())
+    await p.evaluate(() => window.__umidaMap.flyTo({ center: [69.27, 41.305], zoom: 12.4, duration: 900 }))
+    await sleep(700)
+    await cursorTo(330, 330)
   }, 900)
 
   // 8. Финал
