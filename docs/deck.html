@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+@page { size: 1920px 1080px; margin: 0 }
+* { box-sizing: border-box }
+body { margin: 0; font-family: Inter, system-ui, sans-serif; color: #1b1830 }
+.s { width: 1920px; height: 1080px; padding: 90px 110px 70px; position: relative; overflow: hidden; page-break-after: always; background: #fff }
+.s:last-child { page-break-after: auto }
+.k { color: #5b3cc4; font-weight: 700; font-size: 26px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 18px }
+h1 { font-size: 68px; line-height: 1.08; margin: 0 0 28px; letter-spacing: -1.5px; max-width: 1500px }
+h2 { font-size: 34px; margin: 0 0 12px }
+p, li { font-size: 30px; line-height: 1.45; color: #3a3656 }
+ul { margin: 0; padding-left: 34px } li { margin: 0 0 14px }
+.foot { position: absolute; left: 110px; right: 110px; bottom: 34px; display: flex; justify-content: space-between; font-size: 20px; color: #8a86a3 }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start }
+.g37 { display: grid; grid-template-columns: 0.9fr 1.25fr; gap: 56px; align-items: start }
+.shot { width: 100%; border-radius: 18px; box-shadow: 0 20px 50px rgba(40, 20, 100, .18); border: 1px solid #e6e2f3 }
+.big { font-size: 120px; font-weight: 800; color: #5b3cc4; line-height: 1; letter-spacing: -3px }
+.stat { background: #f4f1fd; border-radius: 22px; padding: 30px 32px }
+.stat p { margin: 10px 0 0; font-size: 26px }
+.cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; margin-top: 30px }
+.card { background: #f4f1fd; border-radius: 22px; padding: 30px }
+.card b { display: block; font-size: 30px; margin: 14px 0 8px } .card span { font-size: 24px; color: #4b4766; line-height: 1.4 }
+.ic { width: 60px; height: 60px; border-radius: 16px; background: #5b3cc4; color: #fff; display: grid; place-items: center; font-size: 30px; font-weight: 800 }
+table { border-collapse: collapse; width: 100%; font-size: 25px }
+th, td { border-bottom: 1px solid #e6e2f3; padding: 16px 14px; text-align: left; vertical-align: top }
+th { color: #5b3cc4; font-size: 22px; text-transform: uppercase; letter-spacing: .04em }
+td.y { color: #1f9d63; font-weight: 700 } td.n { color: #b4b0c8 }
+tr.us td { background: #f4f1fd; font-weight: 700; color: #1b1830 }
+.title { background: linear-gradient(135deg, #2f1d86, #5b3cc4 55%, #7e5cf0); color: #fff }
+.title h1 { font-size: 110px; color: #fff; margin-bottom: 20px } .title p { color: #e9e4ff; font-size: 38px; max-width: 1300px }
+.title .foot { color: #cfc6ff }
+.logo { width: 120px; height: 120px; border-radius: 32px; background: rgba(255,255,255,.15); display: grid; place-items: center; margin-bottom: 40px }
+.pill { display: inline-block; background: rgba(255,255,255,.16); border-radius: 14px; padding: 12px 22px; font-size: 28px; font-weight: 600; margin: 40px 16px 0 0 }
+.flow { display: flex; gap: 18px; align-items: stretch; margin-top: 40px }
+.flow .st { flex: 1; background: #f4f1fd; border-radius: 22px; padding: 28px; font-size: 26px; line-height: 1.4; color: #3a3656 }
+.flow .st b { display: block; font-size: 30px; color: #1b1830; margin-bottom: 8px }
+.flow .ar { align-self: center; font-size: 44px; color: #5b3cc4; font-weight: 800 }
+.arch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 22px; margin-top: 10px }
+.arch .bx { border: 2px solid #d8d1f4; border-radius: 18px; padding: 22px 24px; font-size: 23px; line-height: 1.4; color: #3a3656 }
+.arch .bx b { display: block; font-size: 26px; color: #1b1830; margin-bottom: 6px }
+.note { font-size: 22px; color: #8a86a3; margin-top: 18px }
+.money td:last-child, .money th:last-child { text-align: right; white-space: nowrap }
+</style></head><body>
+
+<!-- 1 -->
+<section class="s title">
+  <div class="logo"><svg width="70" height="70" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z" fill="#fff"/></svg></div>
+  <h1>Umida</h1>
+  <p>ИИ для безопасного пути женщин и прогноза уличных рисков в Ташкенте</p>
+  <span class="pill">amalkasimov.github.io/umida</span><span class="pill">github.com/AmalKasimov/umida</span>
+  <div class="foot"><span>Хакатон «Jamoat xavfsizligi – 2026» · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 2 -->
+<section class="s">
+  <div class="k">Проблема</div>
+  <h1>Опасность на улице не видна — ни женщинам, ни полиции</h1>
+  <div class="grid2" style="margin-top:40px">
+    <div class="stat"><div class="big">90%+</div><p>пострадавших девушек и молодых женщин не обращаются в полицию (ООН-Женщины). Нет данных — где и когда опасно.</p></div>
+    <ul>
+      <li>Государственный SOS — только при наличии охранного ордера.</li>
+      <li>SOS у мобильных операторов платный: 80–100 тыс. сум.</li>
+      <li>300+ безопасных мест ПРООН «Call Umida» есть только списком — без карты и маршрута.</li>
+      <li>Патрули, фонари и камеры распределяются без прогноза.</li>
+      <li>Государство ужесточило ответственность (2023, указ марта 2026), курс «Цифровая охрана» (указ 01.12.2026) — но инструмента профилактики нет.</li>
+    </ul>
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 3 -->
+<section class="s">
+  <div class="k">Решение</div>
+  <h1>Umida — умная карта безопасности для женщин и ОВД</h1>
+  <div class="cards">
+    <div class="card"><div class="ic">1</div><b>Прогноз риска</b><span>Каждый квартал 250 м и каждый час суток. Объяснение: почему здесь опасно.</span></div>
+    <div class="card"><div class="ic">2</div><b>Безопасный маршрут</b><span>По реальным улицам, через открытые места «Call Umida», с пошаговой навигацией.</span></div>
+    <div class="card"><div class="ic">3</div><b>SOS и «Проводи меня»</b><span>Близкие получают сигнал с геолокацией, если человек не дошёл вовремя.</span></div>
+    <div class="card"><div class="ic">4</div><b>Панель ОВД</b><span>Топ-10 зон риска на час и мера: фонарь, патруль, камера.</span></div>
+  </div>
+  <p style="margin-top:44px"><b>Бесплатно для граждан.</b> Без распознавания лиц и без персональных данных. Интерфейс на узбекском и русском, работает на телефоне и офлайн.</p>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 4 -->
+<section class="s">
+  <div class="k">Искусственный интеллект</div>
+  <div class="g37">
+    <div>
+      <h1 style="font-size:58px">Почасовой прогноз риска с объяснением причин</h1>
+      <ul>
+        <li>Сетка 250×250 м × 24 часа — 2 295 ячеек Ташкента.</li>
+        <li>LightGBM, ROC-AUC <b>0,88</b> на отложенной выборке.</li>
+        <li>Факторы: освещённость, поток людей, остановки и метро, отметки граждан, расстояние до безопасного места.</li>
+        <li>SHAP: вклад каждого фактора → конкретная мера.</li>
+      </ul>
+      <p class="note">На этапе MVP данные об инцидентах синтетические; реальные — на пилоте с ОВД.</p>
+    </div>
+    <img class="shot" src="explain.png">
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 5 -->
+<section class="s">
+  <div class="k">Безопасный маршрут</div>
+  <div class="g37">
+    <div>
+      <h1 style="font-size:58px">+7 минут пути — риск ниже на 59%</h1>
+      <ul>
+        <li>Граф реальных улиц и тротуаров OpenStreetMap: 56 тыс. перекрёстков.</li>
+        <li>A* с весом риска, путь через открытое место «Call Umida».</li>
+        <li>Сравнение с кратчайшим маршрутом.</li>
+        <li>Пошаговая навигация с голосом; можно открыть в Яндекс Картах или Google Maps.</li>
+        <li>«Поделиться маршрутом» с близкими.</li>
+      </ul>
+    </div>
+    <img class="shot" src="route.png">
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 6 -->
+<section class="s">
+  <div class="k">Защита</div>
+  <div class="g37">
+    <div>
+      <h1 style="font-size:58px">Близкие узнают, если что-то пошло не так</h1>
+      <ul>
+        <li><b>«Проводи меня»</b>: таймер на время пути. Не нажала «Я дошла» — сигнал близким с геолокацией и ближайшим безопасным местом.</li>
+        <li><b>SOS</b>: сигнал за 3 секунды, звонок 102 в один тап.</li>
+        <li><b>«Здесь страшно»</b>: анонимная отметка с причиной (темно, преследуют, безлюдно) — прогноз обновляется сразу.</li>
+      </ul>
+    </div>
+    <img class="shot" src="sos.png">
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 7 -->
+<section class="s">
+  <div class="k">Для ОВД и хокимията</div>
+  <div class="g37">
+    <div>
+      <h1 style="font-size:58px">Ресурсы — туда, где риск реально выше</h1>
+      <ul>
+        <li>Топ-10 зон риска на выбранный час, с улицей и районом.</li>
+        <li>Главный фактор и мера: фонарь, патруль, камера, партнёр «Call Umida».</li>
+        <li>Сводка анонимных отметок граждан по причинам.</li>
+        <li>Выгрузка плана патрулей в CSV.</li>
+      </ul>
+    </div>
+    <img class="shot" src="police.png">
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 8 -->
+<section class="s">
+  <div class="k">Научная новизна</div>
+  <h1>Впервые в Узбекистане: прогноз, маршрут, SOS и аналитика — вместе</h1>
+  <table>
+    <tr><th>Решение</th><th>SOS</th><th>Сопровождение</th><th>Прогноз риска по часам</th><th>Маршрут через безопасные места</th><th>Аналитика для ОВД</th><th>Бесплатно</th></tr>
+    <tr><td>Гос. приложение SOS</td><td class="y">только с ордером</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">да</td></tr>
+    <tr><td>SOS мобильных операторов</td><td class="y">да</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">80–100 тыс. сум</td></tr>
+    <tr><td>«Call Umida» (ПРООН)</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">только список мест</td><td class="n">—</td><td class="y">да</td></tr>
+    <tr><td>bSafe, SafeUP, Noonlight, Citizen</td><td class="y">да</td><td class="y">да</td><td class="n">—</td><td class="n">—</td><td class="n">частично</td><td class="n">частично</td></tr>
+    <tr class="us"><td>Umida</td><td>да</td><td>да</td><td>да, 250 м × час + SHAP</td><td>да</td><td>да</td><td>да</td></tr>
+  </table>
+  <p class="note">Новизна: пространственно-временная модель риска уличных домогательств, объяснимый ИИ с рекомендацией меры, маршрутизация с учётом риска через сеть безопасных мест, privacy-by-design.</p>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 9 -->
+<section class="s">
+  <div class="k">Архитектура и информационная безопасность</div>
+  <h1 style="font-size:56px">Данные — анонимные, хранение — в Узбекистане</h1>
+  <div class="arch">
+    <div class="bx"><b>Клиент</b>React + MapLibre, PWA: телефон, браузер, офлайн-режим. RU / UZ.</div>
+    <div class="bx"><b>API</b>FastAPI: прогноз, объяснение, отметки, SOS; ограничение частоты запросов.</div>
+    <div class="bx"><b>ИИ-модули</b>LightGBM + SHAP; маршрутизация A* по графу улиц OSM с весами риска.</div>
+    <div class="bx"><b>Данные</b>PostgreSQL + PostGIS; OSM, освещённость VIIRS, анонимные счётчики людей.</div>
+    <div class="bx"><b>Уведомления</b>Telegram Bot API — только выбранным контактам и только при SOS.</div>
+    <div class="bx"><b>Панель ОВД</b>Ролевой доступ, журнал аудита.</div>
+  </div>
+  <ul style="margin-top:34px">
+    <li>Без распознавания лиц — с камер только число людей. Отметки без имени, телефона и ID устройства.</li>
+    <li>Закон «О персональных данных» (ЗРУ-547), хранение на серверах в Узбекистане, TLS и шифрование БД.</li>
+  </ul>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 10 -->
+<section class="s">
+  <div class="k">Реализуемость</div>
+  <div class="g37">
+    <div>
+      <h1 style="font-size:58px">MVP уже работает — откройте на телефоне</h1>
+      <ul>
+        <li>Сайт: <b>amalkasimov.github.io/umida</b></li>
+        <li>Код: <b>github.com/AmalKasimov/umida</b></li>
+        <li>Все функции проверены автотестами (31 сценарий, компьютер и телефон).</li>
+        <li>Для пилота нужны: один район Ташкента, профилактическая служба ОВД, хокимият и сеть «Call Umida» ПРООН.</li>
+        <li>Модель переносится на любой город: нужны только открытые геоданные.</li>
+      </ul>
+    </div>
+    <img class="shot" src="mobile.png" style="height:800px;width:auto;justify-self:center;object-fit:cover;object-position:top">
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 11 -->
+<section class="s">
+  <div class="k">Финансовый расчёт</div>
+  <div class="grid2">
+    <div>
+      <h1 style="font-size:58px">250 млн сум на пилот в одном районе</h1>
+      <table class="money">
+        <tr><th>Статья</th><th>млн сум</th></tr>
+        <tr><td>Разработка (модель, мобильное приложение, бэкенд)</td><td>120</td></tr>
+        <tr><td>Сопровождение</td><td>50</td></tr>
+        <tr><td>Оборудование (сервер в РУз)</td><td>40</td></tr>
+        <tr><td>Внедрение (пилот, обучение ОВД)</td><td>30</td></tr>
+        <tr><td>Программное обеспечение</td><td>10</td></tr>
+        <tr class="us"><td>Итого</td><td>250</td></tr>
+      </table>
+    </div>
+    <div>
+      <h2 style="margin-top:100px">Модель устойчивости</h2>
+      <ul>
+        <li>Для граждан — бесплатно.</li>
+        <li>Лицензия панели аналитики для ОВД и хокимиятов.</li>
+        <li>Программа «безопасный партнёр» для бизнеса сети «Call Umida».</li>
+      </ul>
+      <h2 style="margin-top:30px">Эффект</h2>
+      <ul>
+        <li>Патрули, фонари и камеры — туда, где риск выше.</li>
+        <li>Сигналы граждан, которые раньше не доходили до полиции, становятся видны.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 12 -->
+<section class="s">
+  <div class="k">Следующий шаг к финалу</div>
+  <h1 style="font-size:58px">ИИ-чат для сообщений: «просто расскажи, что случилось»</h1>
+  <div class="flow">
+    <div class="st"><b>1. Человек пишет</b>обычными словами, на узбекском или русском: «вчера вечером у остановки за мной шёл мужчина»</div>
+    <div class="ar">→</div>
+    <div class="st"><b>2. ИИ понимает</b>место, время и тип происшествия</div>
+    <div class="ar">→</div>
+    <div class="st"><b>3. Анонимная отметка</b>появляется на карте — прогноз получает свежие данные</div>
+    <div class="ar">→</div>
+    <div class="st"><b>4. С согласия человека</b>ИИ готовит обращение в нужную службу</div>
+  </div>
+  <p style="margin-top:46px">Жителю не нужно разбираться, куда обращаться. Карта получает сигналы, которые сейчас до полиции не доходят.</p>
+  <div class="foot"><span>Umida · команда Vortex</span><span>© Команда Vortex, 2026</span></div>
+</section>
+
+<!-- 13 -->
+<section class="s title">
+  <div class="logo"><svg width="70" height="70" viewBox="0 0 24 24"><path d="M12 2l8 3v6c0 5-3.5 9.5-8 11-4.5-1.5-8-6-8-11V5z" fill="#fff"/></svg></div>
+  <h1>Umida — безопасный путь домой</h1>
+  <p>Без распознавания лиц и без персональных данных. Бесплатно для каждой женщины.</p>
+  <span class="pill">amalkasimov.github.io/umida</span><span class="pill">github.com/AmalKasimov/umida</span>
+  <div class="foot"><span>Команда Vortex · хакатон «Jamoat xavfsizligi – 2026»</span><span>© Команда Vortex, 2026. Все права защищены.</span></div>
+</section>
+</body></html>
