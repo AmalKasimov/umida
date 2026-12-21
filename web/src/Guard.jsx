@@ -7,9 +7,9 @@ export const GX = {
   ru: {
     ciTitle: 'Чек-ины «Ты в порядке?»',
     ciIntro: 'Umida будет спрашивать через выбранный интервал. Не ответили за 30 секунд — близким уйдёт сигнал с геолокацией.',
-    ciEvery: 'Спрашивать каждые', ciStart: 'Включить чек-ины', ciStop: 'Выключить', ciNext: 'Следующий вопрос через {t}',
+    ciEvery: 'Спрашивать каждые', min: 'мин', sec: 'с', ciStart: 'Включить чек-ины', ciStop: 'Выключить', ciNext: 'Следующий вопрос через {t}',
     ciAsk: 'Ты в порядке?', ciAskSub: 'Ответьте, иначе через {n} с близким уйдёт сигнал', ciOk: 'Да, всё хорошо', ciHelp: 'Нужна помощь',
-    ciOkToast: 'Отлично. Спросим снова через {m} мин', ciMsg: 'не ответила на чек-ин «Ты в порядке?»',
+    ciOkToast: 'Отлично. Спросим снова через {m} {u}', ciMsg: 'не ответила на чек-ин «Ты в порядке?»',
     zoneTitle: 'Впереди зона высокого риска', zoneHere: 'Вы в зоне высокого риска', zoneText: 'Индекс {v}/100{st}. Держитесь освещённой стороны и людных мест.',
     zoneSafe: 'Ближайшее открытое место: {p} — {d}', zoneGo: 'К безопасному месту', zoneOk: 'Понятно',
     zoneNotif: 'Umida: впереди зона высокого риска',
@@ -17,33 +17,33 @@ export const GX = {
     feedCenter: 'центра карты', feedPoint: 'выбранной точки', feedNone: 'Рядом отметок нет.', feedDemo: 'демо', feedMine: 'ваша',
     ago: { now: 'только что', m: '{n} мин назад', h: '{n} ч назад' },
     pcTitle: 'Кабинет партнёра «Call Umida»', pcOpen: 'Я сотрудник этого места', pcIntro: 'Часы работы и статус сразу учитываются в маршрутах: Umida ведёт только через открытые места.',
-    pc24: 'Круглосуточно', pcFrom: 'С', pcTo: 'До', pcClosed: 'Временно закрыто (сегодня не принимаем)', pcSave: 'Сохранить', pcSaved: 'Сохранено — маршруты пересчитаны',
+    pc24: 'Круглосуточно', pcFrom: 'С', pcTo: 'До', pcClosed: 'Сегодня закрыто (до конца дня)', pcSave: 'Сохранить', pcSaved: 'Сохранено — маршруты пересчитаны',
     pcNote: 'В MVP изменения хранятся на этом устройстве. В пилоте — вход партнёра по коду от UNDP.',
     hours: '{a}–{b}', closedTmp: 'временно закрыто',
-    fmTitle: 'Ссылка «Следи за мной»', fmIntro: 'Близкий откроет ссылку и увидит маршрут, время выхода и где вы примерно сейчас.',
+    fmTitle: 'Ссылка «Следи за мной»', fmIntro: 'Близкий откроет ссылку и увидит маршрут, время выхода и где вы, по расчёту времени, примерно сейчас. Точка старта округляется до ~100 м, ссылка перестаёт работать через 3 часа после прибытия.', fwExpired: 'Ссылка «Следи за мной» устарела.',
     fmBtn: 'Отправить ссылку близким', fmCopied: 'Ссылка скопирована', fmText: 'Слежу за дорогой в Umida — открой, чтобы видеть мой путь',
     fmNeed: 'Сначала постройте маршрут и запустите «Проводи меня» или навигацию.',
     fwTitle: 'Вы следите за поездкой', fwText: 'Вышла в {s}, должна прийти к {e}. Пройдено ≈ {p}%.', fwDone: 'Время в пути вышло. Если она не написала «Дошла» — позвоните ей.',
     fwNote: 'MVP: положение рассчитано по времени и маршруту. В пилоте — живая геолокация через сервер.', fwStop: 'Закрыть',
   },
   uz: {
-    ciTitle: "«Yaxshimisan?» tekshiruvlari",
+    ciTitle: "«Yaxshimisiz?» tekshiruvlari",
     ciIntro: "Umida tanlangan oraliqda so'raydi. 30 soniyada javob bermasangiz — yaqinlaringizga joylashuv bilan signal ketadi.",
-    ciEvery: "Har", ciStart: 'Tekshiruvni yoqish', ciStop: "O'chirish", ciNext: "Keyingi savol {t} dan keyin",
-    ciAsk: 'Yaxshimisan?', ciAskSub: "Javob bering, aks holda {n} s dan keyin yaqinlarga signal ketadi", ciOk: 'Ha, hammasi yaxshi', ciHelp: 'Yordam kerak',
-    ciOkToast: "Yaxshi. {m} daqiqadan keyin yana so'raymiz", ciMsg: "«Yaxshimisan?» savoliga javob bermadi",
+    ciEvery: "So'rash oralig'i", min: 'daqiqa', sec: 'soniya', ciStart: 'Tekshiruvni yoqish', ciStop: "O'chirish", ciNext: 'Keyingi savolgacha: {t}',
+    ciAsk: 'Yaxshimisiz?', ciAskSub: "Javob bering, aks holda {n} s dan keyin yaqinlarga signal ketadi", ciOk: 'Ha, hammasi yaxshi', ciHelp: 'Yordam kerak',
+    ciOkToast: "Yaxshi. {m} {u}dan keyin yana so'raymiz", ciMsg: "«Yaxshimisiz?» savoliga javob bermadi",
     zoneTitle: 'Oldinda yuqori xavfli zona', zoneHere: 'Siz yuqori xavfli zonadasiz', zoneText: "Indeks {v}/100{st}. Yoritilgan tomondan va odamli joylardan yuring.",
     zoneSafe: 'Eng yaqin ochiq joy: {p} — {d}', zoneGo: 'Xavfsiz joyga', zoneOk: 'Tushunarli',
     zoneNotif: 'Umida: oldinda yuqori xavfli zona',
-    feedTitle: 'Yaqindagi yangi belgilar', feedIntro: "{w} dan 1,5 km radiusda 72 soatdagi anonim «bu yer qo'rqinchli» belgilari.",
-    feedCenter: 'xarita markazi', feedPoint: 'tanlangan nuqta', feedNone: "Yaqinda belgi yo'q.", feedDemo: 'demo', feedMine: 'sizniki',
+    feedTitle: 'Yaqindagi yangi belgilar', feedIntro: "{w} 1,5 km radiusda so'nggi 72 soatdagi anonim «bu yer qo'rqinchli» belgilari.",
+    feedCenter: 'xarita markazidan', feedPoint: 'tanlangan nuqtadan', feedNone: "Yaqinda belgi yo'q.", feedDemo: 'demo', feedMine: 'sizniki',
     ago: { now: 'hozirgina', m: '{n} daq oldin', h: '{n} soat oldin' },
     pcTitle: '«Call Umida» hamkor kabineti', pcOpen: 'Men shu joy xodimiman', pcIntro: "Ish vaqti va holat yo'nalishlarda darhol hisobga olinadi: Umida faqat ochiq joylar orqali olib boradi.",
-    pc24: 'Kecha-kunduz', pcFrom: 'Dan', pcTo: 'Gacha', pcClosed: 'Vaqtincha yopiq (bugun qabul qilmaymiz)', pcSave: 'Saqlash', pcSaved: "Saqlandi — yo'nalishlar qayta hisoblandi",
+    pc24: 'Kecha-kunduz', pcFrom: 'Dan', pcTo: 'Gacha', pcClosed: 'Bugun yopiq (kun oxirigacha)', pcSave: 'Saqlash', pcSaved: "Saqlandi — yo'nalishlar qayta hisoblandi",
     pcNote: "MVPda o'zgarishlar shu qurilmada saqlanadi. Pilotda — UNDP bergan kod bilan kirish.",
     hours: '{a}–{b}', closedTmp: 'vaqtincha yopiq',
-    fmTitle: '«Meni kuzat» havolasi', fmIntro: "Yaqiningiz havolani ochib, yo'nalish, chiqish vaqti va taxminan qayerdaligingizni ko'radi.",
-    fmBtn: 'Havolani yaqinlarga yuborish', fmCopied: 'Havola nusxalandi', fmText: "Umidada yo'limni kuzat — ochib ko'r",
+    fmTitle: '«Meni kuzat» havolasi', fmIntro: "Yaqiningiz havolani ochib, yo'nalish, chiqish vaqti va taxminan qayerdaligingizni ko'radi. Boshlanish nuqtasi ~100 m gacha yaxlitlanadi, havola yetib borgandan 3 soat keyin ishlamaydi.", fwExpired: "«Meni kuzat» havolasining muddati tugagan.",
+    fmBtn: 'Havolani yaqinlarga yuborish', fmCopied: 'Havola nusxalandi', fmText: "Umida'da yo'limni kuzating — ochib ko'ring",
     fmNeed: "Avval yo'nalish tuzing va «Kuzatib qo'y» yoki navigatsiyani yoqing.",
     fwTitle: 'Siz safarni kuzatyapsiz', fwText: "{s} da chiqdi, {e} gacha yetib borishi kerak. ≈ {p}% bosib o'tildi.", fwDone: "Yo'l vaqti tugadi. «Yetib keldim» yozmagan bo'lsa — qo'ng'iroq qiling.",
     fwNote: "MVP: joylashuv vaqt va yo'nalish bo'yicha hisoblangan. Pilotda — server orqali jonli geolokatsiya.", fwStop: 'Yopish',
@@ -81,7 +81,7 @@ export function CheckInCard({ x, ci, setCi, fast }) {
         <div className="row" style={{ alignItems: 'center' }}>
           <label className="small" htmlFor="ciev">{x.ciEvery}</label>
           <select className="t" id="ciev" value={every} onChange={(e) => setEvery(+e.target.value)} style={{ width: 'auto' }}>
-            {[5, 10, 15, 30].map((m) => <option key={m} value={m}>{m} {fast ? 's' : 'мин'}</option>)}
+            {[5, 10, 15, 30].map((m) => <option key={m} value={m}>{m} {fast ? x.sec : x.min}</option>)}
           </select>
           <button className="btn primary grow" onClick={() => { askNotify(); setCi({ every, unit, next: Date.now() + every * unit, ask: null }) }}>{x.ciStart}</button>
         </div>
@@ -100,12 +100,12 @@ export function CheckInAsk({ x, ci, onOk, onHelp }) {
   useEffect(() => { const id = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(id) }, [])
   const n = Math.max(0, Math.ceil((ci.ask - Date.now()) / 1000))
   return createPortal(
-    <div className="modal ciask" role="alertdialog" aria-labelledby="ciaskh">
+    <div className="modal ciask" role="alertdialog" aria-modal="true" aria-labelledby="ciaskh">
       <div className="box center">
         <h2 id="ciaskh">{x.ciAsk}</h2>
-        <div className="count">{n}</div>
+        <div className="count" aria-live="assertive">{n}</div>
         <p className="muted">{f(x.ciAskSub, { n })}</p>
-        <button className="btn primary block big" onClick={onOk}>✓ {x.ciOk}</button>
+        <button className="btn primary block big" autoFocus onClick={onOk}>✓ {x.ciOk}</button>
         <button className="btn danger block" style={{ marginTop: 8 }} onClick={onHelp}>{x.ciHelp}</button>
       </div>
     </div>, document.body)
@@ -157,13 +157,15 @@ export function Feed({ x, items, cats, onPick, street, fmtD, point }) {
 }
 
 /* ------------------------------------------------- Кабинет партнёра «Call Umida» */
+export const tkDay = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10)
 export function loadPartners() { try { return JSON.parse(localStorage.getItem('umida-partners') || '{}') } catch { return {} } }
 export function applyPartners(D, o = loadPartners()) {
   for (const p of D.places.safe) {
     const v = o[p.id]
     if (p._h24 === undefined) p._h24 = p.h24
     p.h24 = v ? !!v.h24 : p._h24
-    p.from = v?.from ?? 8; p.to = v?.to ?? 22; p.closed = !!v?.closed
+    p.from = v?.from ?? 8; p.to = v?.to ?? 22
+    p.closed = !!v?.closedDay && v.closedDay === tkDay() // «закрыто» действует только в тот день, когда отмечено
   }
 }
 export function hoursText(p, t, x) { return p.closed ? x.closedTmp : p.h24 ? t.open24 : f(x.hours, { a: p2(p.from), b: p2(p.to === 24 ? 0 : p.to) }) }
@@ -185,18 +187,25 @@ export function PartnerEditor({ x, p, onSave }) {
         </div>
       )}
       <label className="row small" style={{ marginTop: 6 }}><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> {x.pcClosed}</label>
-      <button className="btn primary mini" style={{ marginTop: 8 }} onClick={() => onSave({ h24, from, to: to > from ? to : from + 1, closed })}>{x.pcSave}</button>
+      <button className="btn primary mini" style={{ marginTop: 8 }} disabled={!h24 && from === to % 24} onClick={() => onSave({ h24, from, to, closedDay: closed ? tkDay() : null })}>{x.pcSave}</button>
       <p className="small muted" style={{ margin: '6px 0 0' }}>{x.pcNote}</p>
     </div>
   )
 }
 
 /* ------------------------------------------------- «Следи за мной» */
-export const followUrl = (A, B, start, dur, h) => `${location.origin}${location.pathname}#follow=${[A.lat.toFixed(5), A.lng.toFixed(5), B.lat.toFixed(5), B.lng.toFixed(5), Math.round(start / 1000), Math.round(dur), h].join(',')}`
-export function parseFollow(hash) {
+// Точка старта округляется до ~100 м (часто это дом), ссылка перестаёт работать через 3 ч после расчётного прибытия
+export const FOLLOW_TTL = 3 * 3600
+export const followUrl = (A, B, start, dur, h) => `${location.origin}${location.pathname}#follow=${[A.lat.toFixed(3), A.lng.toFixed(3), B.lat.toFixed(5), B.lng.toFixed(5), Math.round(start / 1000), Math.round(dur), h].join(',')}`
+export function parseFollow(hash, now = Date.now()) {
   const v = new URLSearchParams(hash.slice(1)).get('follow'); if (!v) return null
-  const a = v.split(',').map(Number); if (a.length < 7 || a.some(isNaN)) return null
-  return { A: { lat: a[0], lng: a[1] }, B: { lat: a[2], lng: a[3] }, start: a[4] * 1000, dur: a[5], h: a[6] }
+  const a = v.split(',').map(Number)
+  if (a.length !== 7 || !a.every(Number.isFinite)) return null
+  const [la, lo, lb, lob, start, dur, h] = a
+  if (!Number.isInteger(h) || h < 0 || h > 23 || dur < 60 || dur > 6 * 3600) return null
+  if (start * 1000 > now + 3600e3 || start * 1000 < now - 2 * 86400e3) return null
+  const expired = now > (start + dur + FOLLOW_TTL) * 1000
+  return { A: { lat: la, lng: lo }, B: { lat: lb, lng: lob }, start: start * 1000, dur, h, expired }
 }
 export function FollowMeCard({ x, can, getUrl, toast }) {
   return (

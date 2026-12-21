@@ -13,7 +13,7 @@ const R = {
   ru: {
     title: 'Отчёт для хокимията', sub: 'Где поставить фонари и камеры, где нужны патрули и партнёры «Call Umida»',
     period: 'Период', basis: 'Основа: прогноз риска на ночные часы 20:00–05:00, сетка 250 м, {n} ячеек.',
-    k1: 'средний ночной индекс риска', k2: 'ячеек 250 м с высоким риском (≥ 80)', k3: 'анонимных отметок жителей',
+    k1: 'средний ночной индекс риска', k2: 'ячеек 250 м с высоким риском (≥ 80)', k3: 'анонимных отметок жителей (в MVP — демо)',
     light: 'Фонари: зоны, где главный фактор — темнота', reports: 'Камеры: зоны с отметками жителей',
     patrol: 'Патрули: безлюдные места и остановки', safe_m: 'Партнёры «Call Umida»: далеко до открытого безопасного места',
     cols: ['#', 'Зона', 'Улица', 'Индекс', 'Вклад фактора', 'Карта'], none: 'Нет зон в этом разделе.',
@@ -24,7 +24,7 @@ const R = {
   uz: {
     title: 'Hokimiyat uchun hisobot', sub: "Chiroq va kamera qayerga kerak, patrul va «Call Umida» hamkorlari qayerda zarur",
     period: 'Davr', basis: "Asos: tungi soatlar 20:00–05:00 uchun xavf prognozi, 250 m to'r, {n} katak.",
-    k1: "tungi o'rtacha xavf indeksi", k2: 'yuqori xavfli 250 m kataklar (≥ 80)', k3: 'aholining anonim belgilari',
+    k1: "tungi o'rtacha xavf indeksi", k2: 'yuqori xavfli 250 m kataklar (≥ 80)', k3: 'aholining anonim belgilari (MVPda — demo)',
     light: "Chiroqlar: asosiy omil — qorong'ilik", reports: 'Kameralar: aholi belgilagan zonalar',
     patrol: "Patrullar: odamsiz joylar va bekatlar", safe_m: "«Call Umida» hamkorlari: ochiq xavfsiz joy uzoq",
     cols: ['#', 'Zona', "Ko'cha", 'Indeks', 'Omil hissasi', 'Xarita'], none: "Bu bo'limda zona yo'q.",
@@ -76,27 +76,27 @@ export function buildReport({ D, delta, lang, ft, cats, userReports, hourly, zon
     const action = ft[rows[0].k].action
     return `<p class="act">→ ${esc(action)}</p><table><thead><tr>${r.cols.map((c) => `<th>${c}</th>`).join('')}</tr></thead><tbody>${rows.map((z, n) => {
       const la = D.cells.lat[z.i].toFixed(5), ln = D.cells.lng[z.i].toFixed(5)
-      return `<tr><td>${n + 1}</td><td>${esc(zoneName(z.i))}</td><td>${esc(streetOf(z.i))}</td><td class="num">${Math.round(idx[z.i] * 100)}</td><td>${esc(ft[z.k].name)} +${z.v.toFixed(2)}</td><td><a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${ln}#map=17/${la}/${ln}">${la}, ${ln}</a></td></tr>`
+      return `<tr><td>${n + 1}</td><td>${esc(zoneName(z.i))}</td><td>${esc(String(streetOf(z.i) || '—').replace(/\s+/g, ' '))}</td><td class="num">${Math.round(idx[z.i] * 100)}</td><td>${esc(ft[z.k].name)} +${z.v.toFixed(2)}${z.k !== rows[0].k ? ` → ${esc(ft[z.k].action)}` : ''}</td><td><a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${ln}#map=17/${la}/${ln}">${la}, ${ln}</a></td></tr>`
     }).join('')}</tbody></table>`
   }
   const mx = Math.max(...hourly)
   const bars = hourly.map((v, h) => `<rect x="${h * 22 + 2}" y="${100 - (v / mx) * 90}" width="18" height="${(v / mx) * 90}" fill="${NIGHT.includes(h) ? '#5b3fd1' : '#c9c1f0'}"/><text x="${h * 22 + 11}" y="114" font-size="8" text-anchor="middle">${String(h).padStart(2, '0')}</text>`).join('')
   const catRows = cats.map((c, k) => [c, userReports.filter((x) => (x.c ?? 4) === k).length]).filter((x) => x[1])
-  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><title>Umida — ${esc(r.title)} — ${esc(month)}</title><style>
+  const html = `<!DOCTYPE html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Umida — ${esc(r.title)} — ${esc(month)}</title><style>
   body{font:13px/1.45 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#1c1830;max-width:820px;margin:24px auto;padding:0 20px}
   h1{font-size:24px;margin:0}h2{font-size:16px;margin:22px 0 4px;color:#3a2a8c}.sub{color:#5f5a73;margin:2px 0 12px}
   .meta{display:flex;justify-content:space-between;color:#5f5a73;border-bottom:2px solid #5b3fd1;padding-bottom:8px}
   .k{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}.k div{background:#f4f1ff;border-radius:10px;padding:10px}.k b{font-size:22px;display:block}
   table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:5px 6px;border-bottom:1px solid #e6e2f3}th{background:#f4f1ff}.num{text-align:right;font-weight:700}
   a{color:#3a2a8c}.act{margin:0 0 6px;font-weight:600}.none{color:#8a849c}.foot{margin-top:24px;color:#5f5a73;font-size:11px;border-top:1px solid #e6e2f3;padding-top:8px}
-  .pbtn{position:fixed;right:16px;top:16px;background:#5b3fd1;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
-  @media print{.pbtn{display:none}body{margin:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
+  .pbtn{display:block;margin:0 0 12px auto;background:#5b3fd1;color:#fff;border:0;border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer}
+  @media (max-width:600px){body{margin:12px auto;padding:0 12px}.k{grid-template-columns:1fr}table{font-size:11px}}@media print{.pbtn{display:none}body{margin:0}h2{break-after:avoid}table{break-inside:auto}tr{break-inside:avoid}}
   </style></head><body>
   <button class="pbtn">${r.print}</button>
   <div class="meta"><span>${esc(r.made)}</span><span>${esc(r.period)}: ${esc(month)}</span></div>
   <h1>${esc(r.title)}</h1><p class="sub">${esc(r.sub)}</p>
   <p>${esc(r.basis.replace('{n}', N))}</p>
-  <div class="k"><div><b>${Math.round(avg * 100)}</b>${r.k1}</div><div><b>${high}</b>${r.k2}</div><div><b>${userReports.length}</b>${r.k3}</div></div>
+  <div class="k"><div><b>${Math.round(avg * 100)}</b>${r.k1}</div><div><b>${high}</b>${r.k2}</div><div><b>${D.places.reports.length + userReports.length}</b>${r.k3}</div></div>
   ${GROUPS.map((G) => `<h2>${r[G.id]}</h2>${table(G.id)}`).join('')}
   <h2>${r.hourly}</h2><svg viewBox="0 0 530 120" width="100%" role="img" aria-label="${r.hourly}">${bars}</svg>
   ${catRows.length ? `<h2>${r.cats}</h2><table><tbody>${catRows.map(([c, n]) => `<tr><td>${esc(c)}</td><td class="num">${n}</td></tr>`).join('')}</tbody></table>` : ''}

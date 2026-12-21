@@ -1,7 +1,7 @@
 :root {
   --bg: #f6f5fb; --panel: #ffffff; --ink: #1b1830; --muted: #625e7c; --line: #e7e4f2;
   --brand: #5b3cc4; --brand-2: #7e5cf0; --brand-soft: #efeafe;
-  --ok: #1f9d63; --bad: #d7263d; --sos: #e0243f;
+  --ok: #157a4b; --bad: #d7263d; --sos: #e0243f;
   --r: 14px; --shadow: 0 8px 28px rgba(35, 20, 90, .12);
 }
 * { box-sizing: border-box }
@@ -60,13 +60,13 @@ p { margin: 6px 0; line-height: 1.5 }
 .riskbig b { font-size: 36px; letter-spacing: -1px; font-variant-numeric: tabular-nums }
 .riskbig span { font-size: 12.5px; line-height: 1.4 }
 .pill { display: inline-block; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; color: #fff }
-.fbar { display: grid; grid-template-columns: 1fr 140px 46px; align-items: center; gap: 8px; margin: 8px 0 }
+.fbar { display: grid; grid-template-columns: minmax(0, 1fr) 130px 78px; align-items: center; gap: 8px; margin: 8px 0 }
 .fbar .nm { font-weight: 600; font-size: 13px }
 .fbar .nm small { display: block; font-weight: 400; color: var(--muted); font-size: 12px }
 .fbar .track { position: relative; height: 10px; background: #f1eff8; border-radius: 99px }
 .fbar .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: #bdb6d8 }
 .fbar .fill { position: absolute; top: 0; bottom: 0; border-radius: 99px }
-.fbar .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12.5px }
+.fbar .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 12px; line-height: 1.2; overflow-wrap: anywhere }
 .mapwrap { position: relative; min-height: 0 }
 .map { position: absolute; inset: 0; background: #e9e7f1 }
 .legend { position: absolute; left: 12px; bottom: 12px; z-index: 5; background: rgba(255, 255, 255, .95); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 12px; box-shadow: var(--shadow) }
@@ -146,7 +146,7 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
   .riskbig b { font-size: 32px }
   .modal { align-items: flex-end; padding: 0 }
   .modal .box { border-radius: 18px 18px 0 0; max-height: 88vh; padding-bottom: calc(20px + env(safe-area-inset-bottom)) }
-  .fbar { grid-template-columns: 1fr 100px 42px }
+  .fbar { grid-template-columns: minmax(0, 1fr) 80px 72px }
   .placecard { left: 12px; right: 12px; max-width: none }
 }
 
@@ -240,7 +240,7 @@ dl.parsed dt { color: var(--muted); font-size: 13px } dl.parsed dd { margin: 0; 
 .tabbody { overflow-x: clip }
 
 /* Держи кнопку · фейковый звонок · скрытый SOS */
-.holdbtn { display: block; width: 100%; margin: 12px 0 4px; min-height: 120px; border-radius: 18px; border: 2px dashed var(--sos); background: #fff5f6; color: var(--sos); font-weight: 800; font-size: 17px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer }
+.holdbtn { display: block; width: 100%; margin: 12px 0 4px; min-height: 120px; border-radius: 18px; border: 2px dashed #c81e36; background: #fff5f6; color: #c81e36; font-weight: 800; font-size: 17px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer }
 .holdbtn.on { background: var(--sos); color: #fff; border-style: solid; box-shadow: 0 0 0 8px rgba(220, 38, 70, .15) }
 .pinbox { margin-top: 10px; padding: 12px; border-radius: 14px; background: #fff5f6 }
 input.pin { font-size: 24px; letter-spacing: 10px; text-align: center; max-width: 180px; margin: 0 auto; display: block }
@@ -251,7 +251,7 @@ input.pin { font-size: 24px; letter-spacing: 10px; text-align: center; max-width
 .callbtns { display: flex; gap: 64px; position: absolute; bottom: 14vh }
 .cbtn { width: 68px; height: 68px; border-radius: 50%; border: 0; color: #fff; font-size: 28px; cursor: pointer; position: relative }
 .cbtn span { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); font-size: 13px; white-space: nowrap }
-.cbtn.no { background: #e5484d } .cbtn.yes { background: #30a46c }
+.cbtn.no { background: #c81e36 } .cbtn.yes { background: #1f7a4f }
 .rec { color: var(--sos); margin-top: 6px }
 
 /* P1: зона риска, «Следи за мной», лента, кабинет партнёра */
@@ -262,3 +262,17 @@ input.pin { font-size: 24px; letter-spacing: 10px; text-align: center; max-width
 .feedrow .tag { flex: none }
 .pced { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eee9fb }
 .ciask .count { margin: 6px 0 }
+
+/* Сенсорные экраны: кнопки не меньше 44 px — по ним жмут на ходу */
+@media (pointer: coarse) {
+  .btn.mini { min-height: 44px; padding: 8px 14px; font-size: 13px }
+  .placecard .x { width: 44px; height: 44px; top: 0; right: 0 }
+  .linkbtn { min-height: 44px }
+}
+.holdbtn:disabled { opacity: .55; cursor: not-allowed }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important }
+}
+
+/* Карточка места не заезжает под кнопку SOS на телефоне */
+@media (max-width: 760px) { .placecard { max-height: calc(100% - 120px); overflow: auto } }

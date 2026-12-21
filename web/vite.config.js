@@ -1,13 +1,13 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Политика безопасности контента (CSP): только свои скрипты, тайлы OSM и шрифты Google.
+// Политика безопасности контента (CSP): только свои скрипты и шрифты, внешнее — только тайлы OSM.
 // Добавляется только в сборку, чтобы не мешать dev-серверу Vite с его inline-скриптами.
 const CSP = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  'font-src https://fonts.gstatic.com',
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data: blob: https://tile.openstreetmap.org",
   "connect-src 'self' https://tile.openstreetmap.org",
   "worker-src 'self' blob:",
@@ -16,6 +16,7 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",
+  'upgrade-insecure-requests',
 ].join('; ')
 
 const csp = () => ({
@@ -27,5 +28,6 @@ const csp = () => ({
 // base: путь сайта на GitHub Pages (https://amalkasimov.github.io/umida/)
 export default defineConfig({
   plugins: [react(), csp()],
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) }, // версия кэша service worker
   base: process.env.VITE_BASE ?? '/umida/',
 })

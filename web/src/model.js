@@ -29,7 +29,12 @@ export function toIndex(D, z) {
 }
 
 // p.closed / p.from / p.to задаёт партнёр в своём кабинете (Guard.jsx → applyPartners)
-export const isOpen = (p, h) => !p.closed && (p.h24 || (h >= (p.from ?? 8) && h < (p.to ?? 22)))
+export const isOpen = (p, h) => {
+  if (p.closed) return false
+  if (p.h24) return true
+  const a = p.from ?? 8, b = (p.to ?? 22) % 24
+  return a < b ? h >= a && h < b : h >= a || h < b // часы через полночь: 18:00–02:00
+}
 
 // Поправка логита от новых анонимных отметок (до переобучения модели)
 export function reportDelta(D, userReports) {

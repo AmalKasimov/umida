@@ -37,6 +37,7 @@ function pinEl(text, color) {
   return el
 }
 
+const still = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 export default function MapView({ D, view, night, selected, routes, places, reports, A, B, me, onMapClick, onPlaceClick, flyTo, crosshair }) {
   const box = useRef(null), map = useRef(null), ready = useRef(false), grid = useRef(null)
   const mk = useRef({}), handlers = useRef({})
@@ -134,8 +135,8 @@ export default function MapView({ D, view, night, selected, routes, places, repo
   useEffect(() => {
     if (!flyTo || !map.current) return
     if (flyTo.bounds) map.current.fitBounds(flyTo.bounds, { padding: 60, duration: 700, maxZoom: 15 })
-    else if (flyTo.ease) map.current.easeTo({ center: [flyTo.lng, flyTo.lat], zoom: flyTo.zoom ?? 16, duration: 450 })
-    else map.current.flyTo({ center: [flyTo.lng, flyTo.lat], zoom: flyTo.zoom ?? 15, duration: 700 })
+    else if (flyTo.ease) map.current.easeTo({ center: [flyTo.lng, flyTo.lat], zoom: flyTo.zoom ?? 16, duration: still ? 0 : 450, padding: { top: flyTo.padTop || 0, bottom: 0, left: 0, right: 0 } })
+    else map.current.flyTo({ center: [flyTo.lng, flyTo.lat], zoom: flyTo.zoom ?? 15, duration: still ? 0 : 700 })
   }, [flyTo])
 
   useEffect(() => { if (map.current) map.current.getCanvas().style.cursor = crosshair ? 'crosshair' : '' }, [crosshair])

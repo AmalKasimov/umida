@@ -32,13 +32,18 @@ places = json.loads((DATA / "places.json").read_text())
 FEATURES = [f["key"] for f in meta["features"]]
 N = len(cells["lat"])
 
-app = FastAPI(title="Umida API", version="0.1.0",
+# В продакшене документацию можно выключить: UMIDA_DOCS=0
+_docs = os.environ.get("UMIDA_DOCS", "1") != "0"
+app = FastAPI(title="Umida API", version="0.1.0", docs_url="/docs" if _docs else None,
+              redoc_url=None, openapi_url="/openapi.json" if _docs else None,
               description="Прогноз риска уличного домогательства по ячейкам 250 м (демо-данные).")
 # CORS: только сайт проекта и локальная разработка (переопределяется UMIDA_ORIGINS через запятую)
 ORIGINS = os.environ.get("UMIDA_ORIGINS", "https://amalkasimov.github.io,http://localhost:5173").split(",")
 app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 # Лимит запросов: скользящее окно 60 с. IP не хранится — только его солёный хеш и только в памяти на 60 с.
+# За прокси (nginx/Cloudflare) запускать: uvicorn api.main:app --proxy-headers --forwarded-allow-ips=<IP прокси>,
+# тогда request.client.host — настоящий адрес клиента, а не прокси.
 LIMITS = {"POST": 10, "GET": 120}
 WINDOW = 60.0
 SALT = os.urandom(16)
@@ -52,22 +57,31 @@ async def rate_limit_and_headers(request: Request, call_next):
     now, q = time.monotonic(), _hits[key]
     while q and now - q[0] > WINDOW:
         q.popleft()
+    if len(_hits) > 50_000:  # чистка пустых окон, чтобы память не росла от смены адресов
+        for k in [k for k, v in _hits.items() if not v or now - v[-1] > WINDOW]:
+            del _hits[k]
+        q = _hits[key]
     limit = LIMITS.get(request.method, 60)
     if len(q) >= limit:
-        return JSONResponse({"detail": "Слишком много запросов, попробуйте через минуту"}, status_code=429,
+        resp = JSONResponse({"detail": "Слишком много запросов, попробуйте через минуту"}, status_code=429,
                             headers={"Retry-After": str(int(WINDOW - (now - q[0])) + 1)})
-    q.append(now)
-    resp = await call_next(request)
+        origin = request.headers.get("origin")
+        if origin in ORIGINS:  # чтобы браузер увидел 429, а не ошибку CORS
+            resp.headers["Access-Control-Allow-Origin"] = origin
+            resp.headers["Vary"] = "Origin"
+    else:
+        q.append(now)
+        resp = await call_next(request)
     resp.headers["X-Content-Type-Options"] = "nosniff"
     resp.headers["X-Frame-Options"] = "DENY"
     resp.headers["Referrer-Policy"] = "no-referrer"
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-RateLimit-Limit"] = str(limit)
-    resp.headers["X-RateLimit-Remaining"] = str(limit - len(q))
+    resp.headers["X-RateLimit-Remaining"] = str(max(0, limit - len(q)))
     return resp
 
 # Анонимные отметки хранятся только как координата ячейки и час — без IP, ID устройства и т.п.
-REPORTS: list[dict] = []
+REPORTS: deque = deque(maxlen=100_000)  # в памяти — не больше 100 тыс. последних отметок
 
 
 def cell_at(lat: float, lng: float) -> int:
@@ -96,7 +110,7 @@ def risk_map(hour: int = Query(ge=0, le=23)):
 
 
 @app.get("/cell")
-def explain_cell(lat: float, lng: float, hour: int = Query(ge=0, le=23)):
+def explain_cell(lat: float = Query(ge=41.0, le=41.6), lng: float = Query(ge=69.0, le=69.6), hour: int = Query(ge=0, le=23)):
     """Прогноз и SHAP-объяснение для ячейки, в которую попадает точка."""
     i = cell_at(lat, lng)
     hr = risk[hour]
