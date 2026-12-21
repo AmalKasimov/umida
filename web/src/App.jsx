@@ -66,15 +66,28 @@ function Main({ D, lang, setLang, t, ft }) {
   const dark = D.meta.dark[H]
   const plan = useMemo(() => {
     if (!A || !B || !G) return null
-    const p = planStreetRoutes(G, D, view.idx, A, B, H)
+    // во время навигации маршрут считается по часу и прогнозу на момент старта — не «прыгает» от ползунка
+    const pv = nav?.view || view, ph = nav ? nav.h : H
+    const p = planStreetRoutes(G, D, pv.idx, A, B, ph)
     if (!p) return { fail: true }
     return { ...p, viaP: p.via >= 0 ? D.places.safe[p.via] : null }
-  }, [G, D, view, A, B, H])
+  }, [G, D, nav ? nav.view : view, A, B, nav ? nav.h : H])
   const steps = useMemo(() => (plan && !plan.fail ? instructions(G, plan, lang, (p) => placeName(p, lang), plan.viaP).map((st) => (st.place || !st.street ? st : { ...st, street: streetName(st.street, lang) })) : []), [G, plan, lang])
   const M = useMemo(() => (plan && !plan.fail ? measure(plan.coords.safe) : null), [plan])
   const places = useMemo(() => D.places.safe.map((p) => ({ ...p, open: isOpen(p, H), hl: !!plan?.along?.has(p.id) })), [D, H, plan])
 
   useEffect(() => { document.querySelector('.tabbody')?.scrollTo({ top: 0 }) }, [tab])
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      if (onb >= 0) { setOnb(-1); try { localStorage.setItem('umida-onb', '1') } catch { /* */ } }
+      else if (modal?.type === 'count') { setModal(null); toast(t.sosCancelled) }
+      else if (modal) setModal(null)
+      else if (placeCard) setPlaceCard(null)
+      else if (mode !== 'explore') setMode('explore')
+    }
+    addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey)
+  })
   const toast = (m) => { setToast(m); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(''), 2600) }
   useEffect(() => { if (!playing) return; const id = setInterval(() => setH((h) => (h + 1) % 24), 800); return () => clearInterval(id) }, [playing])
   useEffect(() => { setContacts(T[lang].contactsDefault) }, [lang])
@@ -121,7 +134,7 @@ function Main({ D, lang, setLang, t, ft }) {
   const startNav = () => {
     if (!M) return
     const begin = (gps) => {
-      setNav({ m: 0, pos: M.at(0), gps, off: 0 })
+      setNav({ m: 0, pos: M.at(0), gps, off: 0, h: H, view })
       const minutes = Math.ceil((walkMin(M.total) + 5) / 5) * 5
       startWatch(minutes, gps ? 1 : SIM)
       toast(gps ? t.navGps : t.navSim)
