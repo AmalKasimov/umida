@@ -34,6 +34,13 @@ function Main({ D, lang, setLang, t, ft }) {
   const [nav, setNav] = useState(null)
   const [onb, setOnb] = useState(() => { try { return localStorage.getItem('umida-onb') ? -1 : 0 } catch { return -1 } })
   useEffect(() => { loadStreets(D).then(setG) }, [D])
+  // маршрут из ссылки: #a=lat,lng&b=lat,lng&h=22
+  useEffect(() => {
+    const q = new URLSearchParams(location.hash.slice(1)), pt = (v) => { const [lat, lng] = (v || '').split(',').map(Number); return D.cellAt(lat, lng) >= 0 ? { lat, lng } : null }
+    const a = pt(q.get('a')), b = pt(q.get('b')), h = +q.get('h')
+    if (q.has('h') && h >= 0 && h < 24) setH(h)
+    if (a && b) { setA(a); setB(b); setTab('route'); setOnb(-1); setFlyTo({ bounds: [[Math.min(a.lng, b.lng), Math.min(a.lat, b.lat)], [Math.max(a.lng, b.lng), Math.max(a.lat, b.lat)]] }) }
+  }, [D])
   const [tab, setTab] = useState('map')
   const [mode, setMode] = useState('explore')
   const [selected, setSelected] = useState(-1)
@@ -204,7 +211,7 @@ function Main({ D, lang, setLang, t, ft }) {
         </nav>
         <div className="tabbody">
           {tab === 'map' && <MapTab {...{ D, t, ft, view, H, selected, mode, setMode, userReports, lang }} />}
-          {tab === 'route' && <RouteTab {...{ D, G, t, lang, plan, steps, A, B, H, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
+          {tab === 'route' && <RouteTab {...{ D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
           {tab === 'police' && <PoliceTab {...{ D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
         </div>
@@ -302,7 +309,7 @@ function Explain({ D, t, ft, view, H, i, lang }) {
 }
 
 /* --------------------------------------------------------------- Маршрут */
-function RouteTab({ D, G, t, lang, plan, steps, A, B, H, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch }) {
+function RouteTab({ D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, startWatch }) {
   const mins = (m) => Math.max(1, Math.round(m / 80))
   const eta = (m) => { const d = new Date(Date.now() + mins(m) * 60000); return d.toTimeString().slice(0, 5) }
   let res = null
@@ -327,7 +334,13 @@ function RouteTab({ D, G, t, lang, plan, steps, A, B, H, setA, setB, setMode, ru
         </div>
         {via && <p><b>{t.via}</b> {placeName(via, lang)} ({via.h24 ? t.open24 : t.open8})</p>}
         <button className="btn primary block big" onClick={startNav} disabled={!!nav}>▶ {t.startNav} · {t.arriveAt} {eta(sm)}</button>
-        <button className="btn block" style={{ marginTop: 8 }} onClick={() => startWatch(Math.ceil((mins(sm) + 5) / 5) * 5)}>{t.sharedOnly}</button>
+        <div className="row" style={{ marginTop: 8 }}>
+          <button className="btn grow" onClick={() => startWatch(Math.ceil((mins(sm) + 5) / 5) * 5)}>{t.sharedOnly}</button>
+          <button className="btn grow" onClick={async () => {
+            const url = `${location.origin}${location.pathname}#a=${A.lat.toFixed(5)},${A.lng.toFixed(5)}&b=${B.lat.toFixed(5)},${B.lng.toFixed(5)}&h=${H}`
+            try { if (navigator.share) { await navigator.share({ title: 'Umida', text: t.shareText, url }); return } await navigator.clipboard.writeText(url); toast(t.copied) } catch { toast(url) }
+          }}>🔗 {t.share}</button>
+        </div>
         <h3>{t.steps}</h3>
         <ol className="steps">
           {steps.map((st, k) => (
@@ -390,6 +403,21 @@ function NavBar({ t, lang, nav, M, steps, lead, watch, contactList, stopNav, rer
   let k = steps.findIndex((s) => s.at > m + 5)
   if (k < 0) k = steps.length - 1
   const next = steps[k], left = M.total - nav.m
+  const [voice, setVoice] = useState(() => { try { return localStorage.getItem('umida-voice') !== '0' } catch { return true } })
+  const said = useRef('')
+  useEffect(() => {
+    if (!voice || !window.speechSynthesis) return
+    const dist = next.at - m
+    const key = k + (dist < 60 ? 'n' : 'f')
+    if (said.current === key || (key.endsWith('f') && said.current === k + 'n')) return
+    said.current = key
+    const txt = next.arrive ? next.text : dist < 60 ? `${next.text}. ${next.street || ''}` : `${fmt(t.inM, { d: fmtD(Math.round(dist / 10) * 10) })}, ${next.text.toLowerCase()}`
+    const u = new SpeechSynthesisUtterance(txt.replace(/км/g, 'километра').replace(/ м(?=[\s,.]|$)/g, ' метров'))
+    u.lang = lang === 'uz' ? 'uz-UZ' : 'ru-RU'; u.rate = 1.05
+    speechSynthesis.cancel(); speechSynthesis.speak(u)
+  }, [k, m < next.at - 60, voice])
+  useEffect(() => () => window.speechSynthesis?.cancel(), [])
+  const toggleVoice = () => { const v = !voice; setVoice(v); if (!v) window.speechSynthesis?.cancel(); try { localStorage.setItem('umida-voice', v ? '1' : '0') } catch { /* */ } }
   const eta = new Date(Date.now() + walkMin(left) * 60000).toTimeString().slice(0, 5)
   return (
     <div className="navbar">
@@ -403,7 +431,10 @@ function NavBar({ t, lang, nav, M, steps, lead, watch, contactList, stopNav, rer
       {nav.off > 50 && <div className="offr">{t.offRoute} <button className="btn mini" onClick={reroute}>{t.reroute}</button></div>}
       <div className="navbot">
         <span><b>{walkMin(left)} {t.eta}</b> · {fmtD(left)} · {t.arriveAt} {eta}</span>
-        <button className="btn mini" onClick={() => stopNav(false)}>{t.navEnd}</button>
+        <span className="row" style={{ gap: 6 }}>
+          <button className="btn mini" onClick={toggleVoice} aria-label={t.voice} title={t.voice}>{voice ? '🔊' : '🔇'}</button>
+          <button className="btn mini" onClick={() => stopNav(false)}>{t.navEnd}</button>
+        </span>
       </div>
       {watch && <div className="nw">🛡 {fmt(t.navWatch, { c: contactList.join(', ') || '—' })}</div>}
     </div>
