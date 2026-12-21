@@ -69,7 +69,7 @@ export const T = {
   },
   uz: {
     tagline: "Xavfsiz yo'l · xavfni bashorat qiluvchi SI",
-    demo: "Namunaviy ma'lumotlar",
+    demo: 'Demo',
     demoTitle: "Barcha ko'rsatkichlar sintetik, pilot ma'lumotlari bilan almashtiriladi",
     night: 'Tun', dusk: "G'ira-shira", day: 'Kun',
     tabs: { map: 'Xarita', route: "Yo'l", safe: 'Himoya', police: 'IIO paneli' },

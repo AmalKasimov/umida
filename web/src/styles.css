@@ -201,3 +201,10 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
 .hourbar .btn.mini { flex: none }
 @media (max-width: 860px) { .hourbar { gap: 8px } .hourbar .daychip { display: none } .hourbar .btn.mini + * { display: none } }
 @media (max-width: 860px) { .hourbar:not(:has(.btn.mini)) .daychip { display: inline } }
+.btn:disabled { opacity: .5; cursor: default }
+.navbot .btn.mini:first-child { font-size: 16px; padding: 2px 8px }
+@media (max-width: 860px) {
+  header.top .demo { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+  header.top .iconbtn.help { width: 36px; height: 36px; min-height: 36px; flex: none }
+  header.top .langs button { padding-left: 10px; padding-right: 10px }
+}
