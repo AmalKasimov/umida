@@ -16,6 +16,7 @@ const TX = {
     understood: 'Вот что я поняла:', place: 'Место', time: 'Время', type: 'Что случилось',
     now: 'сейчас', today: 'сегодня', yesterday: 'вчера', before: 'позавчера', approx: 'около',
     assumedNow: 'Время не указано — считаю, что только что. Если было раньше, напишите, например «вчера в 22:00».',
+    unclear: 'Не совсем понял. Опишите, что случилось, где и когда — например: «вчера около 22:00 у метро Чорсу ко мне приставал мужчина».',
     askPlace: 'Где это было? Напишите улицу, станцию метро или ориентир — или укажите точку на карте.',
     askType: 'Что именно произошло? Выберите или напишите своими словами.',
     pickMap: '📍 Указать на карте', here: '🎯 Я сейчас там',
@@ -45,6 +46,7 @@ const TX = {
     understood: 'Mana nimani tushundim:', place: 'Joy', time: 'Vaqt', type: 'Nima bo\'ldi',
     now: 'hozir', today: 'bugun', yesterday: 'kecha', before: 'o\'tgan kuni', approx: 'taxminan',
     assumedNow: "Vaqt ko'rsatilmagan — hozirgina deb hisoblayman. Avvalroq bo'lgan bo'lsa, masalan «kecha soat 22:00 da» deb yozing.",
+    unclear: "Tushunmadim. Nima bo'lganini, qayerda va qachon ekanini yozing — masalan: «kecha soat 22:00 atrofida Chorsu metrosi yonida bir erkak menga yopishdi».",
     askPlace: "Bu qayerda bo'ldi? Ko'cha, metro bekati yoki mo'ljalni yozing — yoki xaritada nuqtani ko'rsating.",
     askType: "Aynan nima bo'ldi? Tanlang yoki o'z so'zlaringiz bilan yozing.",
     pickMap: '📍 Xaritada ko\'rsatish', here: '🎯 Hozir o\'sha yerdaman',
@@ -94,6 +96,11 @@ export default function ReportChat({ D, G, t, lang, nowH, chat, setChat, addRepo
     setText('')
     const p = parseMessage(v, { D, G, nowH }, cur || {})
     if (cur?.urgentShown) p.urgentShown = true
+    // первое сообщение без места, времени и типа (например «asdf» или «привет») — честно говорим, что не поняли
+    if (!cur && !p.place && !p.types.length && !p.time.given && !p.urgent) {
+      setChat((c) => ({ ...c, msgs: [...c.msgs, { who: 'me', text: v }, { who: 'bot', kind: 'unclear' }] }))
+      return
+    }
     setChat((c) => ({ ...c, msgs: [...c.msgs, { who: 'me', text: v }] }))
     setTimeout(() => next(p), 350)
   }
@@ -166,6 +173,7 @@ function Msg({ m, x, t, placeLabel, timeLabel, setFlyTo, setMode, useHere, pickT
       <div className="row"><button className="btn danger" onClick={sos}>{x.sos}</button><a className="btn" href="tel:102">{x.call}</a></div>
     </div>
   )
+  if (m.kind === 'unclear') return <div className="bubble bot">{x.unclear}</div>
   if (m.kind === 'askPlace') return (
     <div className="bubble bot">
       <p>{x.askPlace}</p>

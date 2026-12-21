@@ -108,9 +108,9 @@ p { margin: 6px 0; line-height: 1.5 }
 .tag.people, .tag.stop_m { background: #dcebff; color: #1d4f91 }
 .tag.safe_m { background: #e6f7ee; color: #146c43 }
 .chart { display: flex; align-items: flex-end; gap: 2px; height: 90px; margin-top: 6px }
-.chart button { flex: 1; border: 0; padding: 0; min-width: 0; background: #d9d2f6; border-radius: 3px 3px 0 0; cursor: pointer; min-height: 2px }
-.chart button.cur { background: var(--brand) }
-.chart button:hover, .chart button:focus-visible { background: var(--brand-2) }
+.chart button { --c: #d9d2f6; flex: 1; align-self: stretch; border: 0; padding: 0; min-width: 0; cursor: pointer; background: linear-gradient(to top, var(--c) var(--h), transparent var(--h)); border-radius: 3px 3px 0 0 } /* вся высота — зона нажатия */
+.chart button.cur { --c: var(--brand) }
+.chart button:hover, .chart button:focus-visible { --c: var(--brand-2) }
 .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 3px }
 .priv { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--muted); margin-top: 10px }
 .timer { font-size: 46px; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: -1px }
@@ -202,7 +202,8 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
 @media (max-width: 860px) { .hourbar { gap: 8px } .hourbar .daychip { display: none } .hourbar .btn.mini + * { display: none } }
 @media (max-width: 860px) { .hourbar:not(:has(.btn.mini)) .daychip { display: inline } }
 .btn:disabled { opacity: .5; cursor: default }
-.navbot .btn.mini:first-child { font-size: 16px; padding: 2px 8px }
+.navbar .btn.mini.voicebtn { background: rgba(255, 255, 255, .14); color: #fff; border: 1px solid rgba(255, 255, 255, .3); display: inline-grid; place-items: center; padding: 2px 10px }
+.navbar .btn.mini.voicebtn[aria-pressed=false] { color: #c9c2ee }
 @media (max-width: 860px) {
   header.top .demo { white-space: nowrap }
   header.top .iconbtn.help { width: 36px; height: 36px; min-height: 36px; flex: none }
@@ -276,3 +277,9 @@ input.pin { font-size: 24px; letter-spacing: 10px; text-align: center; max-width
 
 /* Карточка места не заезжает под кнопку SOS на телефоне */
 @media (max-width: 760px) { .placecard { max-height: calc(100% - 120px); overflow: auto } }
+
+/* Тост на телефоне — сверху, под шапкой/навигацией */
+.toast.top { bottom: auto; transform: translateX(-50%) translateY(-12px) }
+.toast.top.on { transform: translateX(-50%) translateY(0) }
+/* Подпись OpenStreetMap не прячется под кнопкой SOS */
+@media (max-width: 860px) { .maplibregl-ctrl-bottom-right { right: 84px } }

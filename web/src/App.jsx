@@ -118,7 +118,12 @@ function Main({ D, lang, setLang, t, ft }) {
     }
     addEventListener('keydown', onKey); return () => removeEventListener('keydown', onKey)
   })
-  const toast = (m) => { setToast(m); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(''), 2600) }
+  // На телефоне тост сверху, под шапкой или карточкой навигации — чтобы не закрывать кнопки панели
+  const [toastTop, setToastTop] = useState(null)
+  const toast = (m) => {
+    if (matchMedia('(max-width: 860px)').matches) { const el = document.querySelector('.navbar') || document.querySelector('header.top'); setToastTop(el ? Math.round(el.getBoundingClientRect().bottom + 8) : 72) } else setToastTop(null)
+    setToast(m); clearTimeout(toast.t); toast.t = setTimeout(() => setToast(''), 2600)
+  }
   useEffect(() => { if (!playing) return; const id = setInterval(() => setH((h) => (h + 1) % 24), 800); return () => clearInterval(id) }, [playing])
   useEffect(() => { setContacts(T[lang].contactsDefault) }, [lang])
 
@@ -366,7 +371,7 @@ function Main({ D, lang, setLang, t, ft }) {
           </div>
         </div>
       )}
-      <div className={'toast' + (toastMsg ? ' on' : '')}>{toastMsg}</div>
+      <div className={'toast' + (toastMsg ? ' on' : '') + (toastTop != null ? ' top' : '')} style={toastTop != null ? { top: toastTop } : undefined} role="status">{toastMsg}</div>
     </div>
   )
 }
@@ -601,7 +606,7 @@ function NavBar({ t, lang, nav, M, steps, lead, watch, contactList, stopNav, rer
       <div className="navbot">
         <span><b>{walkMin(left)} {t.eta}</b> · {fmtD(left)} · {t.arriveAt} {eta}</span>
         <span className="row" style={{ gap: 6 }}>
-          <button className="btn mini" onClick={toggleVoice} aria-label={t.voice} title={t.voice}>{voice ? '🔊' : '🔇'}</button>
+          <button className="btn mini voicebtn" onClick={toggleVoice} aria-label={t.voice} aria-pressed={voice} title={t.voice}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" />{voice ? <><path d="M16.5 8.5a5 5 0 0 1 0 7" /><path d="M19 6a8.5 8.5 0 0 1 0 12" /></> : <path d="M17 9l5 6M22 9l-5 6" />}</svg></button>
           <button className="btn mini" onClick={() => stopNav(false)}>{t.navEnd}</button>
         </span>
       </div>
@@ -731,12 +736,20 @@ function PoliceTab({ G, userReports, D, delta, t, ft, view, H, hourly, setH, lan
   const hr = D.risk[H], keys = D.meta.features.map((f) => f.key)
   const zones = useMemo(() => {
     const order = Array.from({ length: D.N }, (_, i) => i).sort((a, b) => view.z[b] - view.z[a])
-    const out = []
+    // Разнообразие: не больше 3 зон с одной и той же главной мерой (иначе весь список — «поставить фонари»)
+    // и не две зоны рядом (> 900 м) — патрулю нужен список разных точек и разных действий
+    const out = [], perAct = {}
     for (const i of order) {
-      if (out.every((z) => D.dkm(D.cells.lat[z.i], D.cells.lng[z.i], D.cells.lat[i], D.cells.lng[i]) > 0.9)) {
-        const contrib = keys.map((k, j) => ({ k, v: hr.shap[j][i] + (k === 'reports' ? view.z[i] - hr.logit[i] : 0) })).sort((a, b) => b.v - a.v)
-        out.push({ i, v: view.idx[i], contrib })
+      if (view.idx[i] < 0.6) break
+      if (!out.every((z) => D.dkm(D.cells.lat[z.i], D.cells.lng[z.i], D.cells.lat[i], D.cells.lng[i]) > 0.9)) continue
+      const contrib = keys.map((k, j) => ({ k, v: hr.shap[j][i] + (k === 'reports' ? view.z[i] - hr.logit[i] : 0) })).sort((a, b) => b.v - a.v)
+      const main = contrib[0].k
+      if ((perAct[main] || 0) >= 3) {
+        // та же зона, но мера — по второму фактору, если он тоже заметно повышает риск
+        if (contrib[1].v > 0.3 && (perAct[contrib[1].k] || 0) < 3) { [contrib[0], contrib[1]] = [contrib[1], contrib[0]] } else continue
       }
+      perAct[contrib[0].k] = (perAct[contrib[0].k] || 0) + 1
+      out.push({ i, v: view.idx[i], contrib })
       if (out.length >= 10) break
     }
     return out
@@ -783,7 +796,7 @@ function PoliceTab({ G, userReports, D, delta, t, ft, view, H, hourly, setH, lan
         </>
       )}
       <h3>{t.hourly}</h3>
-      <div className="chart" role="group" aria-label={t.hourly}>{hourly.map((v, h) => <button type="button" key={h} className={h === H ? 'cur' : ''} style={{ height: Math.max(3, (v / mx) * 100) + '%' }} title={`${pad(h)} — ${Math.round(v * 100)}`} aria-label={`${pad(h)} — ${Math.round(v * 100)}`} aria-pressed={h === H} onClick={() => setH(h)} />)}</div>
+      <div className="chart" role="group" aria-label={t.hourly}>{hourly.map((v, h) => <button type="button" key={h} className={h === H ? 'cur' : ''} style={{ '--h': Math.max(3, (v / mx) * 100) + '%' }} title={`${pad(h)} — ${Math.round(v * 100)}`} aria-label={`${pad(h)} — ${Math.round(v * 100)}`} aria-pressed={h === H} onClick={() => setH(h)} />)}</div>
       <div className="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
       <div className="row" style={{ marginTop: 14 }}>
         <button className="btn primary" onClick={() => { if (!openReport({ D, delta, lang, ft, cats: t.cats, userReports, hourly, zoneName, streetOf: (i) => (G ? streetName(G.streetAt({ lat: D.cells.lat[i], lng: D.cells.lng[i] }), lang) : '') })) toast(t.popupBlocked) }}>📄 {t.reportPdf}</button>

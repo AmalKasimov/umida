@@ -234,7 +234,40 @@ Object.assign(T.ru, X.ru); Object.assign(T.uz, X.uz)
 // Узбекская кириллица → латиница (для названий станций и районов в режиме UZ)
 const TR = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'yo', ж: 'j', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'x', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sh', ъ: "'", ы: 'i', ь: '', э: 'e', ю: 'yu', я: 'ya', ў: "o'", қ: 'q', ғ: "g'", ҳ: 'h' }
 export const translit = (s) => s.replace(/[\u0400-\u04FF]/g, (ch) => { const lo = ch.toLowerCase(), r = TR[lo] ?? ch; return ch === lo ? r : r.charAt(0).toUpperCase() + r.slice(1) })
-export const loc = (s, lang) => (lang === 'uz' ? translit(s) : s)
-const STREET_UZ = [[/\bулица\b/gi, "ko'chasi"], [/\bпроспект\b/gi, 'shoh ko\'chasi'], [/\bпереулок\b/gi, "tor ko'chasi"], [/\bплощадь\b/gi, 'maydoni'], [/\bсквер\b/gi, 'xiyoboni'], [/\bпроезд\b/gi, "o'tish yo'li"], [/\bтупик\b/gi, "berk ko'cha"], [/\bмассив\b/gi, 'massivi']]
-export const streetName = (s, lang) => (lang === 'uz' ? cap1(translit(STREET_UZ.reduce((x, [re, r]) => x.replace(new RegExp(re.source.replace(/\\b/g, '(?<![\\p{L}])').replace(/\(\?<!\[\\p\{L\}\]\)$/, ''), 'giu'), r), s))) : s)
+// Русские названия → узбекские: словарь известных мест, порядок «Имя ko'chasi», без русских падежей
+const UZ_DICT = [
+  [/промзона/giu, 'Sanoat zonasi'], [/парк Бобура/giu, "Bobur bog'i"], [/японский сад/giu, "Yapon bog'i"],
+  [/гаражный массив/giu, 'Garaj massivi'], [/набережная Анхора/giu, 'Anhor sohili'], [/экопарк/giu, 'Ekopark'],
+  [/миллий бог/giu, "Milliy bog'"], [/мустакиллик/giu, 'Mustaqillik'], [/буюк ипак йули/giu, "Buyuk Ipak Yo'li"],
+  [/гафур гулом/giu, "G'afur G'ulom"], [/мирзо[ -]улугбек/giu, "Mirzo Ulug'bek"], [/ходжент(?:ская|ский)?/giu, "Xo'jand"],
+  [/каракамыш/giu, 'Qoraqamish'], [/чиланзар/giu, 'Chilonzor'], [/юнусабад/giu, 'Yunusobod'], [/яккасарай/giu, 'Yakkasaroy'],
+  [/шайхантахур/giu, 'Shayxontohur'], [/алмазар/giu, 'Olmazor'], [/яшнабад/giu, 'Yashnobod'], [/чорсу/giu, 'Chorsu'],
+  [/малая кольцевая дорога/giu, "Kichik halqa yo'li"], [/большая кольцевая дорога/giu, "Katta halqa yo'li"],
+  [/шарафа рашидова/giu, 'Sharof Rashidov'], [/амира темура/giu, 'Amir Temur'], [/дублёр/giu, 'dubler'], [/(?<![\p{L}])йули(?![\p{L}])/giu, "yo'li"],
+]
+const UZ_TYPE = { улица: "ko'chasi", проспект: "shoh ko'chasi", переулок: "tor ko'chasi", проезд: "o'tish yo'li", тупик: "berk ko'chasi", площадь: 'maydoni', сквер: 'xiyoboni', массив: 'massivi', набережная: 'sohili' }
+const TYPE_RE = /(?:(\d+)-(?:й|я|е|ый|ий|ая|ой)\s+)?(?<![\p{L}])(улица|проспект|переулок|проезд|тупик|площадь|сквер|массив|набережная)(?![\p{L}])/iu
+// «Уткира Хашимова» → «Уткир Хашимов»: имя и фамилия в родительном падеже
+const nomin = (name) => {
+  const w = name.split(/\s+/).filter(Boolean)
+  const gen = (x) => /^\p{Lu}/u.test(x) && /[^аеёиоуыэюяaeiou]а$/iu.test(x)
+  if (w.length >= 2 && w.slice(-2).every(gen)) return w.map((x) => (gen(x) ? x.slice(0, -1) : x)).join(' ')
+  return w.map((x) => x.replace(/(ов|ев|ин)а$/u, '$1').replace(/(?<=\p{L}{3})(ская|ский|цкая|цкий)$/u, '')).join(' ')
+}
+export const uzName = (s) => {
+  let x = String(s || '').replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim()
+  for (const [re, r] of UZ_DICT) x = x.replace(re, r)
+  const types = []
+  let m
+  while ((m = x.match(TYPE_RE))) { types.push(`${m[1] ? m[1] + '-' : ''}${UZ_TYPE[m[2].toLowerCase()]}`); x = x.slice(0, m.index) + ' ' + x.slice(m.index + m[0].length) }
+  if (types.length) {
+    const rest = x.replace(/\s+/g, ' ').trim()
+    const tail = rest.match(/\s*(\(.*\))$/), name = nomin(tail ? rest.slice(0, tail.index) : rest)
+    x = `${name} ${types.join(' ')}${tail ? ' ' + tail[1] : ''}`.trim()
+  } else x = x.replace(/(?<=\s|^)(\p{Lu}\p{L}+)\s+(\p{Lu}\p{L}+ова|\p{Lu}\p{L}+ева)$/u, (_, a, b) => nomin(a + ' ' + b))
+  x = x.replace(/дж/giu, (c) => (c[0] === 'Д' ? 'J' : 'j'))
+  return cap1(translit(x))
+}
+export const loc = (s, lang) => (lang === 'uz' ? uzName(s) : s)
+export const streetName = (s, lang) => (lang === 'uz' ? uzName(s) : s)
 const cap1 = (x) => x.charAt(0).toUpperCase() + x.slice(1)
