@@ -5,7 +5,7 @@ export const T = {
     demo: 'Демо-данные',
     demoTitle: 'Все показатели синтетические и будут заменены данными пилота',
     night: 'Ночь', dusk: 'Сумерки', day: 'День',
-    tabs: { map: 'Карта', route: 'Маршрут', safe: 'Защита', police: 'Панель ОВД' },
+    tabs: { map: 'Карта', route: 'Маршрут', report: 'Сообщить', safe: 'Защита', police: 'Панель ОВД' },
     mapTitle: 'Карта риска — Ташкент',
     mapIntro: 'Город разбит на ячейки 250×250 м. Для каждой ячейки и каждого часа модель LightGBM прогнозирует риск уличного домогательства. Нажмите на ячейку — увидите, почему.',
     pickCell: 'Выберите ячейку', pickCellHint: 'Нажмите на любое место карты.',
@@ -72,7 +72,7 @@ export const T = {
     demo: 'Demo',
     demoTitle: "Barcha ko'rsatkichlar sintetik, pilot ma'lumotlari bilan almashtiriladi",
     night: 'Tun', dusk: "G'ira-shira", day: 'Kun',
-    tabs: { map: 'Xarita', route: "Yo'l", safe: 'Himoya', police: 'IIO paneli' },
+    tabs: { map: 'Xarita', route: "Yo'l", report: 'Xabar', safe: 'Himoya', police: 'IIO paneli' },
     mapTitle: 'Xavf xaritasi — Toshkent',
     mapIntro: "Shahar 250×250 m kataklarga bo'lingan. Har bir katak va soat uchun LightGBM modeli ko'cha tazyiqi xavfini bashorat qiladi. Katakni bosing — sababini ko'rasiz.",
     pickCell: 'Katakni tanlang', pickCellHint: 'Xaritadagi istalgan joyni bosing.',
@@ -191,6 +191,7 @@ const X = {
       ['Вы не одна', '«Проводи меня» сообщит близким, если вы не дошли вовремя. Красная кнопка SOS отправит геолокацию за 3 секунды. Отметка «Здесь страшно» — анонимна.'],
     ],
     eta: 'мин', walkTime: 'пешком',
+    tellBtn: 'Расскажите, что случилось — ИИ поставит отметку', chatPickHint: 'Нажмите на карте, где это произошло',
   },
   uz: {
     contribNote: 'Qizil — omil xavfni oshiradi, yashil — kamaytiradi (SHAP tushuntirishi bo\'yicha).',
@@ -223,6 +224,7 @@ const X = {
       ['Siz yolg\'iz emassiz', "«Kuzatib qo'y» vaqtida yetib bormasangiz yaqinlaringizga xabar beradi. Qizil SOS tugmasi 3 soniyada joylashuvni yuboradi. «Bu yerda qo'rqinchli» belgisi anonim."],
     ],
     eta: 'daq', walkTime: 'piyoda',
+    tellBtn: "Nima bo'lganini yozing — SI belgi qo'yadi", chatPickHint: 'Xaritada hodisa joyini bosing',
   },
 }
 Object.assign(T.ru, X.ru); Object.assign(T.uz, X.uz)

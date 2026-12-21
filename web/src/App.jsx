@@ -3,6 +3,7 @@ import MapView from './MapView.jsx'
 import { T, FEATURE_TEXT, placeName, fmt, loc, streetName } from './i18n.js'
 import { loadData, hourView, hourlyMeans, reportDelta, isOpen, levelOf, LEVEL_COLORS } from './model.js'
 import { loadStreets, planStreetRoutes, instructions, measure } from './streets.js'
+import ReportChat from './ReportChat.jsx'
 
 const pad = (h) => String(h).padStart(2, '0') + ':00'
 let UNITS = ['м', 'км'] // переключается вместе с языком
@@ -52,6 +53,9 @@ function Main({ D, lang, setLang, t, ft }) {
   const [userReports, setUserReports] = useState(() => { try { return JSON.parse(localStorage.getItem('umida-reports') || '[]') } catch { return [] } })
   useEffect(() => { try { localStorage.setItem('umida-reports', JSON.stringify(userReports)) } catch { /* */ } }, [userReports])
   const [pending, setPending] = useState(null)
+  // ИИ-чат для сообщений: разговор живёт, пока открыта страница; точка с карты возвращается в чат
+  const [chat, setChat] = useState({ msgs: [], cur: null })
+  const [mapPick, setMapPick] = useState(null)
   const [A, setA] = useState(null), [B, setB] = useState(null)
   const [flyTo, setFlyTo] = useState(null)
   const [playing, setPlaying] = useState(false)
@@ -177,12 +181,13 @@ function Main({ D, lang, setLang, t, ft }) {
   const lead = plan?.coords ? D.dkm(plan.coords.safe[0][1], plan.coords.safe[0][0], plan.coords.safe[1][1], plan.coords.safe[1][0]) * 1000 : 0
 
   // Клики по карте
-  const HINTS = { pickA: t.pickA, pickB: t.pickB, mark: t.scaryHint }
+  const HINTS = { pickA: t.pickA, pickB: t.pickB, mark: t.scaryHint, chatpick: t.chatPickHint }
   const onMapClick = ({ lat, lng }) => {
     setPlaceCard(null)
     if (nav) return
     if (mode === 'pickA') { setA({ lat, lng }); setMode(B ? 'explore' : 'pickB'); return }
     if (mode === 'pickB') { setB({ lat, lng }); setMode('explore'); if (A) setFlyTo({ bounds: [[Math.min(A.lng, lng), Math.min(A.lat, lat)], [Math.max(A.lng, lng), Math.max(A.lat, lat)]] }); return }
+    if (mode === 'chatpick') { setMapPick({ lat, lng }); setMode('explore'); setTab('report'); return }
     const i = D.cellAt(lat, lng)
     if (mode === 'mark') { setPending({ lat: +lat.toFixed(4), lng: +lng.toFixed(4) }); setMode('explore'); return }
     if (i >= 0) { setSelected(i); if (tab !== 'route' && tab !== 'safe') setTab('map'); document.querySelector('.tabbody')?.scrollTo({ top: 0, behavior: 'smooth' }) }
@@ -239,7 +244,8 @@ function Main({ D, lang, setLang, t, ft }) {
           {Object.entries(t.tabs).map(([k, v]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{v}</button>)}
         </nav>
         <div className="tabbody">
-          {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }} />}
+          {tab === 'map' && <MapTab {...{ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab }} />}
+          {tab === 'report' && <ReportChat {...{ D, G, t, lang, nowH: tashkentHour(), chat, setChat, setFlyTo, setMode, mapPick, setMapPick, toast, sos, addReport: (r) => { setUserReports((x) => [...x, r]); setH(r.h) } }} />}
           {tab === 'route' && <RouteTab {...{ toNearestSafe, D, G, t, lang, plan, steps, A, B, H, toast, setA, setB, setMode, runDemo, locate, nav, startNav, setFlyTo, lead, watch, escortReal: (m) => startWatch(m, 1), startWatch: (m) => { setTab('safe'); startWatch(m) } }} />}
           {tab === 'safe' && <SafeTab {...{ toNearestSafe, t, lang, contacts, setContacts, watch, setWatch, wmin, setWmin, fast, setFast, startWatch, sos, alerts, toast, contactList }} />}
           {tab === 'police' && <PoliceTab {...{ G, userReports, D, t, ft, view, H, hourly, setH, lang, focus: (i) => { setSelected(i); setFlyTo({ lat: D.cells.lat[i], lng: D.cells.lng[i], zoom: 14.5 }) } }} />}
@@ -289,7 +295,7 @@ function Main({ D, lang, setLang, t, ft }) {
 }
 
 /* ------------------------------------------------------------------ Карта */
-function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang }) {
+function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, setUserReports, lang, setTab }) {
   const m = D.meta
   return (
     <section>
@@ -297,6 +303,7 @@ function MapTab({ G, D, t, ft, view, H, selected, mode, setMode, userReports, se
       <p className="muted">{t.mapIntro}</p>
       {selected < 0 ? <div className="card soft"><b>{t.pickCell}</b><p className="muted" style={{ margin: '4px 0 0' }}>{t.pickCellHint}</p></div>
         : <Explain {...{ D, G, t, ft, view, H, i: selected, lang }} />}
+      <button className="btn block tellbtn" onClick={() => setTab('report')}>💬 {t.tellBtn}</button>
       <div className="row">
         <button className={'btn' + (mode === 'mark' ? ' on' : '')} onClick={() => setMode(mode === 'mark' ? 'explore' : 'mark')}>
           <svg width="14" height="14" viewBox="0 0 24 24"><path d="M12 2a7 7 0 00-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 00-7-7z" fill="none" stroke="currentColor" strokeWidth="2" /></svg>{t.scary}

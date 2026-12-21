@@ -27,7 +27,7 @@ input[type=range] { flex: 1; accent-color: var(--brand); min-width: 80px }
 .iconbtn { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; flex: none }
 .iconbtn:hover { border-color: var(--brand) }
 aside.panel { background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; z-index: 4 }
-nav.tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 10px 12px 0 }
+nav.tabs { display: grid; grid-template-columns: repeat(5, auto); justify-content: space-between; gap: 4px; padding: 10px 12px 0 }
 nav.tabs button { border: 0; background: transparent; padding: 9px 2px 11px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: 600; font-size: 13px }
 nav.tabs button.on { color: var(--brand); border-bottom-color: var(--brand) }
 .tabbody { overflow: auto; padding: 14px 16px 24px; flex: 1; border-top: 1px solid var(--line) }
@@ -212,3 +212,29 @@ details summary { cursor: pointer; font-weight: 600; color: var(--brand) }
 .cats .btn { justify-content: flex-start; min-height: 48px }
 .linkbtn { border: 0; background: none; color: var(--brand); text-decoration: underline; font: inherit; cursor: pointer; padding: 0 2px }
 .card.ext a.btn { text-decoration: none; justify-content: center; text-align: center }
+
+/* ---- ИИ-чат для сообщений */
+.tellbtn { margin: 10px 0 4px; background: var(--brand-soft); border-color: #ddd3fb; color: var(--brand) }
+.chat .examples, .chat .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 }
+.btn.chip { font-weight: 500; font-size: 13px; padding: 7px 11px; border-radius: 999px; text-align: left; min-height: 0 }
+.chat .msgs { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 }
+.bubble { max-width: 92%; padding: 10px 12px; border-radius: 14px; line-height: 1.45; font-size: 14px }
+.bubble p { margin: 0 0 6px } .bubble p:last-child { margin-bottom: 0 }
+.bubble.mine { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; white-space: pre-wrap }
+.bubble.bot { align-self: flex-start; background: #f4f2fa; color: var(--ink); border-bottom-left-radius: 4px }
+.bubble.bot .row { margin-top: 8px; flex-wrap: wrap }
+.bubble.ok { background: #e7f6ee; color: #14663f }
+.bubble.urgent { background: #fdecee; color: #8a1424; border: 1px solid #f5c2c9 }
+.bubble.appeal { max-width: 100%; width: 100% }
+.bubble.appeal textarea, .composer textarea { width: 100%; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; resize: vertical; background: #fff; color: var(--ink) }
+.bubble .small, .chat .small { font-size: 12.5px }
+dl.parsed { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; margin: 4px 0 6px }
+dl.parsed dt { color: var(--muted); font-size: 13px } dl.parsed dd { margin: 0; font-weight: 600 }
+.composer { display: flex; gap: 8px; align-items: flex-end; position: sticky; bottom: 0; background: var(--panel); padding: 6px 0 }
+.composer textarea { flex: 1; min-height: 44px }
+.bubble.appeal textarea, .composer textarea { box-sizing: border-box; max-width: 100% }
+.chat { min-width: 0 } .tabbody { overflow-x: hidden }
+.composer { border-top: 1px solid var(--line); margin: 0 -2px; padding: 8px 2px calc(4px + env(safe-area-inset-bottom)) }
+.chat .priv { margin-top: 6px }
+.bubble, .composer { box-sizing: border-box }
+.tabbody { overflow-x: clip }
