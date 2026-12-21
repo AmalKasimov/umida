@@ -1,7 +1,7 @@
 // Запись демо-ролика Umida: сценарий по сегментам озвучки, субтитры, курсор и титры внутри страницы
 const { chromium } = require('playwright')
 const fs = require('fs')
-const VDIR = '/private/tmp/claude-501/s/373842841544/scratchpad/video'
+const VDIR = process.env.VDIR || '/private/tmp/claude-501/s/373842841544/scratchpad/video'
 const URL = process.argv[2] || 'http://127.0.0.1:8765/umida/'
 const segs = JSON.parse(fs.readFileSync(VDIR + '/segments.json'))
 const S = Object.fromEntries(segs.map((s) => [s.id, s]))
@@ -55,7 +55,7 @@ const OVERLAY = `
   const geo = (lat, lng) => p.evaluate(([lat, lng]) => { const m = window.__umidaMap, pt = m.project([lng, lat]), r = m.getContainer().getBoundingClientRect(); return [r.left + pt.x, r.top + pt.y] }, [lat, lng])
 
   const timeline = []
-  const seg = async (id, fn, extra = 500) => {
+  const seg = async (id, fn, extra = +(process.env.GAP || 500)) => {
     const start = (Date.now() - t0) / 1000
     timeline.push({ id, start })
     await Promise.all([fn(), sleep(S[id].dur * 1000 + extra)])
@@ -104,17 +104,30 @@ const OVERLAY = `
     await p.locator('.tabbody').evaluate((e) => e.scrollTo({ top: 330, behavior: 'smooth' }))
   }, 900)
 
-  // 6. Навигация + «Проводи меня»
+  // 6. Навигация + внешние карты
   await seg('nav', async () => {
     await cap(S.nav.cap)
     await p.locator('.tabbody').evaluate((e) => e.scrollTo({ top: 0, behavior: 'smooth' }))
     await sleep(300)
     await clickEl(btn(/Начать навигацию/))
-  }, 1200)
+    await sleep(2600)
+    await p.locator('.card.ext').evaluate((e) => e.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+    await sleep(700)
+    const y = p.locator('.card.ext a').first(); const bb = await y.boundingBox(); await cursorTo(bb.x + bb.width / 2, bb.y + bb.height / 2)
+  }, 200)
+
+  // 7. «Проводи меня» и SOS
+  await seg('safe', async () => {
+    await cap(S.safe.cap)
+    await clickEl(p.locator('nav.tabs button', { hasText: 'Защита' }))
+    await sleep(500)
+    await clickEl(p.locator('.fab'))
+  }, 200)
 
   // 7. Панель ОВД
   await seg('police', async () => {
     await cap(S.police.cap)
+    const close = p.locator('.modal').getByRole('button', { name: 'Закрыть' }); if (await close.count()) await clickEl(close)
     const end = p.locator('.navbar').getByRole('button', { name: 'Завершить' }); if (await end.count()) await clickEl(end)
     await clickEl(p.locator('nav.tabs button', { hasText: 'Панель ОВД' }))
     await p.evaluate(() => window.__umidaMap.flyTo({ center: [69.27, 41.305], zoom: 12.4, duration: 900 }))
