@@ -5,3 +5,4 @@ web/dist/
 __pycache__/
 *.pyc
 .venv/
+demo/*.mp4
