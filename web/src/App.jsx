@@ -644,7 +644,7 @@ function PoliceTab({ G, userReports, D, t, ft, view, H, hourly, setH, lang, focu
         </>
       )}
       <h3>{t.hourly}</h3>
-      <div className="chart">{hourly.map((v, h) => <div key={h} className={h === H ? 'cur' : ''} style={{ height: Math.max(3, (v / mx) * 100) + '%' }} title={`${pad(h)} — ${Math.round(v * 100)}`} onClick={() => setH(h)} />)}</div>
+      <div className="chart" role="group" aria-label={t.hourly}>{hourly.map((v, h) => <button type="button" key={h} className={h === H ? 'cur' : ''} style={{ height: Math.max(3, (v / mx) * 100) + '%' }} title={`${pad(h)} — ${Math.round(v * 100)}`} aria-label={`${pad(h)} — ${Math.round(v * 100)}`} aria-pressed={h === H} onClick={() => setH(h)} />)}</div>
       <div className="axis"><span>00</span><span>06</span><span>12</span><span>18</span><span>23</span></div>
       <div className="row" style={{ marginTop: 14 }}><button className="btn" onClick={csv}>{t.csv}</button></div>
       <p className="priv"><Shield />{t.policePrivacy}</p>
